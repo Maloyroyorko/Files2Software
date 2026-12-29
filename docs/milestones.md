@@ -15,10 +15,10 @@
 | M10 | Dependency setup | Implemented discovery, validation and fixed SDK package installation; hosted toolchain passed; JDK/Gradle bootstrap guided |
 | M11 | APK/AAB engine | Implemented debug APK and signed release APK/AAB pipeline; hosted signed APK/AAB and debug APK verification passed |
 | M12 | Android signing | Implemented owner PKCS12 creation, JKS/PKCS12 import, certificate continuity, signing and verification; hosted signed APK/AAB and debug APK verification passed |
-| M13 | Native iOS template | Implemented native Xcode project and branding; hosted compile pending |
-| M14 | WKWebView | Implemented verified-domain navigation and App-Bound Domains; hosted compile pending |
-| M15 | macOS build integration | Implemented Mac GUI/CLI runner and non-secret handoff; hosted simulator/archive checks pending |
-| M16 | iOS signing and archive | Implemented owner-controlled archive/export with signature/provisioning checks; actual signed IPA requires Apple credentials |
+| M13 | Native iOS template | Implemented; hosted simulator and device archive compilation passed |
+| M14 | WKWebView | Implemented; Swift navigation fixtures and native compile passed; device navigation pending |
+| M15 | macOS build integration | Implemented Mac GUI/CLI runner and non-secret handoff; hosted simulator and unsigned device archive passed |
+| M16 | iOS signing and archive | Implemented owner-controlled archive/export with signature/provisioning checks; unsigned archive passed and signing flow unit-tested; actual signed IPA requires owner Apple credentials |
 | M17 | Navigation/accessibility | Planned |
 | M18 | Notifications/deep links | Planned |
 | M19 | File management/sharing | Planned |
