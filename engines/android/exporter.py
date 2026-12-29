@@ -53,6 +53,7 @@ android {{
             **project.branding.model_dump()
         }, ensure_ascii=True, indent=2), encoding="utf-8")
         values = src / "res/values"
+        values.mkdir(parents=True, exist_ok=True)
         resources = ET.Element("resources")
         ET.SubElement(resources, "string", name="app_name", formatted="false").text = android_string(config.app_name)
         style = ET.SubElement(resources, "style", name="AppTheme", parent="android:style/Theme.Material.Light.NoActionBar" if not project.branding.dark else "android:style/Theme.Material.NoActionBar")
