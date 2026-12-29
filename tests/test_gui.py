@@ -47,3 +47,17 @@ class GuiTests(unittest.TestCase):
             self.assertEqual(dialog.password.text(),"")
             dialog.deleteLater()
             app.processEvents()
+
+    def test_ios_manager_disables_mac_build_on_non_mac(self):
+        from desktop.ui.ios_build import IOSBuildDialog
+        from tests.test_ios import fixture
+        from unittest.mock import patch
+        app=APP
+        project,proof=fixture()
+        with patch("desktop.ui.ios_build.sys.platform","win32"):
+            dialog=IOSBuildDialog(None,project,proof)
+            self.assertTrue(dialog.export_button.isEnabled())
+            self.assertTrue(all(not button.isEnabled() for button in dialog.mac_buttons))
+            dialog.close()
+            dialog.deleteLater()
+            app.processEvents()

@@ -24,6 +24,19 @@ test_valid_config (tests.test_config.ConfigTests.test_valid_config) ... ok
 test_android_manager_uses_masked_passwords (tests.test_gui.GuiTests.test_android_manager_uses_masked_passwords) ... ok
 test_gui_start_save_and_challenge (tests.test_gui.GuiTests.test_gui_start_save_and_challenge) ... This plugin does not support propagateSizeHints()
 ok
+test_ios_manager_disables_mac_build_on_non_mac (tests.test_gui.GuiTests.test_ios_manager_disables_mac_build_on_non_mac) ... ok
+test_build_proof_gate_precedes_xcode (tests.test_ios.IOSBuildTests.test_build_proof_gate_precedes_xcode) ... ok
+test_distribution_flow_requires_verification_before_publish (tests.test_ios.IOSBuildTests.test_distribution_flow_requires_verification_before_publish) ... ok
+test_identity_mismatch (tests.test_ios.IOSBuildTests.test_identity_mismatch) ... ok
+test_ipa_validation_rejects_traversal (tests.test_ios.IOSBuildTests.test_ipa_validation_rejects_traversal) ... ok
+test_non_macos_fails_closed (tests.test_ios.IOSBuildTests.test_non_macos_fails_closed) ... ok
+test_signing_options (tests.test_ios.IOSBuildTests.test_signing_options) ... ok
+test_simulator_build_orchestration (tests.test_ios.IOSBuildTests.test_simulator_build_orchestration) ... ok
+test_domain_limit (tests.test_ios.IOSExportTests.test_domain_limit) ... ok
+test_export_identity_security_and_icon (tests.test_ios.IOSExportTests.test_export_identity_security_and_icon) ... ok
+test_handoff_does_not_accept_credentials_or_proof (tests.test_ios.IOSExportTests.test_handoff_does_not_accept_credentials_or_proof) ... ok
+test_native_template_controls (tests.test_ios.IOSExportTests.test_native_template_controls) ... ok
+test_unverified_denied (tests.test_ios.IOSExportTests.test_unverified_denied) ... ok
 test_export_gate_assets_and_policy (tests.test_milestones.ExportTests.test_export_gate_assets_and_policy) ... ok
 test_template_static_controls (tests.test_milestones.ExportTests.test_template_static_controls) ... ok
 test_all_domains_required (tests.test_milestones.OwnershipTests.test_all_domains_required) ... ok
@@ -35,6 +48,6 @@ test_crud_persistence_and_conflict (tests.test_milestones.ProjectTests.test_crud
 test_icon_normalization (tests.test_milestones.ProjectTests.test_icon_normalization) ... ok
 
 ----------------------------------------------------------------------
-Ran 34 tests in 2.943s
+Ran 47 tests in 3.041s
 
 OK (skipped=1)

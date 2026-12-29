@@ -12,7 +12,7 @@ Assets: website identity, branding, project configuration, signing keys, native 
 | Untrusted web content | Strict domain navigation, mandatory TLS validation, restricted bridges and file access, least permissions | Planned |
 | Signing continuity loss | Separate upload/release identity, fingerprint checks, owner-authorized rotations | Planned |
 | Supply chain compromise | Verified dependencies and templates, SBOM, signed updates, pinned CI actions | Planned; direct dependency version specified |
-| Unsafe remote iOS jobs | Authenticated owner-controlled workers, time/storage limits, per-job isolation and secret cleanup | Planned |
+| Unsafe remote iOS jobs | Owner-controlled Mac handoff with fresh domain proof; regenerate bundled sources, fixed Xcode invocations and timeouts; no private key transfer | Implemented local runner and manual handoff; automatic remote transport not implemented |
 | Noncompliant release | Current policy checklist and human review, no guaranteed store approval | Build disabled |
 
 DNS syntax validation is not ownership or reachability verification. The optional verification flow checks public DNS addresses, validates TLS and reads only a bounded fixed challenge path without redirects or proxy use. Ownership proof is session-local and expires. WebView navigation and subresource restrictions are not a network firewall; WebView redirect behavior, service workers and device behavior still need testing. The tool does not perform credential handling or release signing.

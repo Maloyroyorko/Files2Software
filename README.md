@@ -6,10 +6,10 @@ Designed by **Maloy Roy Orko | Web Security Insights**
 https://www.websecurityinsights.my.id/
 
 ## Status
-Development 0.3.0 — M10–M12 Android build and signing implementation.
+Development 0.4.0 — M13–M16 iOS template, Mac runner and distribution signing workflow.
 PySide6 desktop editor, SQLite project storage, HTTPS domain-control challenge,
 offline branding preview and owner-gated Android/Kotlin source export.
-The Android Build & Signing Manager generates debug APKs and owner-signed release APK/AAB pairs using a configured toolchain. iOS and Windows executable packaging are not implemented yet.
+The Android Build & Signing Manager generates debug APKs and owner-signed release APK/AAB pairs using a configured toolchain. The iOS Build & Signing Manager exports a native Xcode project and a non-secret handoff; a trusted Mac with Xcode 26+ builds an unsigned simulator app or owner-signed archive and IPA. Windows executable packaging is not implemented yet.
 
 ## Run locally (Python 3.12)
 ```sh
@@ -32,11 +32,24 @@ To validate a project JSON without networking, run `python main.py example-proje
 7. Create an owner PKCS12 keystore (or select an existing PKCS12/JKS), inspect its certificate, and securely back up the key. Re-enter passwords for signing.
 8. Select debug APK or signed release APK + AAB, choose a new output folder, and read the verified artifact report. Always test a generated app before distribution.
 
+### iOS on Windows or macOS
+1. Verify every configured website domain; iOS supports up to 10 App-Bound Domains.
+2. Open **iOS build & signing manager** and export the Xcode project plus handoff.
+3. Transfer the non-secret `handoff.json` to an owner-controlled Mac with this repository and Python dependencies installed. Reverify the domains interactively:
+```sh
+python -m engines.ios.mac_runner /path/to/handoff.json /path/to/simulator-output
+```
+4. For an App Store distribution export, configure the owner's certificates, Apple Developer Team and profiles in Xcode and the Mac Keychain. On the Mac, select the distribution mode in the GUI or use:
+```sh
+python -m engines.ios.mac_runner /path/to/handoff.json /path/to/release-output --mode distribution --team ABCDEFGHIJ
+```
+For manual signing, add `--style manual --profile "Installed profile"`. A signing identity can be selected by certificate SHA-1 fingerprint using `--certificate`. No credentials or profiles are imported into the Windows application. Simulator output is not a device-installable IPA; signed release export is dependent on the owner's Apple setup. No publishing is automated.
+
 A domain-control proof is not a legal rights determination. Only package sites you are authorized
 to publish. The desktop preview shows branding, not a live website.
 
 See [requirements](docs/requirements.md), [architecture](docs/architecture.md),
-[security model](docs/threat-model.md), [M04–M09 evidence](docs/m04-m09.md), and [M10–M12](docs/m10-m12.md), and [milestones](docs/milestones.md).
+[security model](docs/threat-model.md), [M04–M09 evidence](docs/m04-m09.md), and [M10–M12](docs/m10-m12.md), [M13–M16](docs/m13-m16.md), and [milestones](docs/milestones.md).
 
 ## Distribution and licensing
 The repository already contains the CC0 1.0 Universal dedication; see LICENSE. Third-party dependencies retain their own licenses.

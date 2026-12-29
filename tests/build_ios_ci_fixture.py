@@ -1,0 +1,26 @@
+"""Hosted macOS test only: build an unsigned synthetic simulator app and device archive."""
+from pathlib import Path
+import tempfile
+from tests.test_ios import verified
+from engines.ios.builder import build_ios,_invoke,_validate_app
+from engines.ios.exporter import export_ios
+
+def main():
+    project,proof=verified()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        report=build_ios(project,proof,root/"simulator")
+        assert report["mode"]=="unsigned-simulator"
+        assert "Web2Native.app" in report["files"]
+        print("iOS simulator fixture compiled and identity verified",flush=True)
+        project,proof=verified()
+        source=export_ios(project,proof,root/"source")
+        archive=root/"fixture.xcarchive"
+        _invoke(["/usr/bin/xcodebuild","-project",source/"Web2Native.xcodeproj","-scheme","Web2Native",
+            "-configuration","Release","-destination","generic/platform=iOS","-derivedDataPath",root/"device-derived",
+            "-archivePath",archive,"CODE_SIGNING_ALLOWED=NO","CODE_SIGNING_REQUIRED=NO","archive"],
+            "Unsigned device archive fixture",diagnostics=True)
+        _validate_app(archive/"Products/Applications/Web2Native.app",project,"iPhoneOS")
+        print("Unsigned iOS device archive compiled and identity verified; not an IPA or signed release",flush=True)
+
+if __name__=="__main__":main()

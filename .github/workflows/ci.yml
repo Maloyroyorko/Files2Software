@@ -1,4 +1,4 @@
-name: Desktop and Android source checks
+name: Desktop Android and iOS checks
 on:
   push:
   pull_request:
@@ -49,3 +49,16 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - run: python -m tests.build_ci_fixture
+
+  ios-source:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pydantic==2.13.4 Pillow==13.0.0
+      - run: xcodebuild -version
+      - run: python -m unittest tests.test_ios -v
+      - run: swiftc engines/ios/templates/App/NavigationPolicy.swift tests/ios_policy/main.swift -o /tmp/web2native-policy && /tmp/web2native-policy
+      - run: python -m tests.build_ios_ci_fixture

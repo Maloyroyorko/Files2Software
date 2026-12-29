@@ -92,6 +92,8 @@ class Window(QMainWindow):
         self.export_button.setObjectName("Primary"); self.export_button.clicked.connect(self.export); content.addWidget(self.export_button)
         self.android_button = QPushButton("Android build & signing manager")
         self.android_button.clicked.connect(self.android_manager); content.addWidget(self.android_button)
+        self.ios_button = QPushButton("iOS build & signing manager")
+        self.ios_button.clicked.connect(self.ios_manager); content.addWidget(self.ios_button)
         self.notice = QLabel("Verify your domains before exporting or building. Store review is separate.")
         self.notice.setTextFormat(Qt.TextFormat.PlainText); self.notice.setWordWrap(True); content.addWidget(self.notice)
         content.addStretch()
@@ -269,6 +271,16 @@ class Window(QMainWindow):
             self.export_button.setEnabled(False); self.message(message); return
         self.guarded(lambda: self.export_button.setEnabled(session.permits(self.config())))
         self.message("Domain control verified for this configuration. Store review is separate.")
+
+    def ios_manager(self):
+        def run():
+            from desktop.ui.ios_build import IOSBuildDialog
+            config=self.config()
+            self.current=self.store.save(config,self.branding(),self.icon_bytes,self.current)
+            self.reload()
+            dialog=IOSBuildDialog(self,self.current,self.proof)
+            dialog.exec()
+        self.guarded(run)
 
     def android_manager(self):
         def run():

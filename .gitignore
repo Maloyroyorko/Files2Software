@@ -12,3 +12,9 @@ dist/
 .env
 .env.*
 *.sqlite*
+*.ipa
+*.xcarchive/
+*.app/
+DerivedData/
+*.provisionprofile
+.DS_Store
