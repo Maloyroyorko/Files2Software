@@ -53,7 +53,7 @@ class ReleaseCandidateTests(unittest.TestCase):
                 self.assertNotIn(key,env)
         with tempfile.TemporaryDirectory() as tmp,patch("engines.android.toolchain.Path.home",return_value=Path(tmp)):
             tools=AndroidToolchain(Path(tmp),Path(tmp)/"gradle",Path(tmp))
-            self.assertEqual(Path(build_environment(tools)["GRADLE_USER_HOME"]),Path(tmp)/".web2native-gradle")
+            self.assertEqual(Path(build_environment(tools)["GRADLE_USER_HOME"]),(Path(tmp)/".web2native-gradle").resolve())
             (Path(tmp)/".web2native-gradle/init.gradle").touch()
             with self.assertRaises(ToolchainError):
                 build_environment(tools)
