@@ -1,4 +1,4 @@
-name: Foundation checks
+name: Desktop and Android source checks
 on:
   push:
   pull_request:
@@ -7,11 +7,13 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  desktop:
     strategy:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,4 +22,22 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -v
       - run: python main.py example-project.json
-      - run: python -m compileall -q desktop main.py tests
+      - run: python -m compileall -q desktop engines main.py gui.py tests
+  android-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m tests.generate_ci_fixture generated-fixture
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: gradle --no-daemon -p generated-fixture assembleDebug

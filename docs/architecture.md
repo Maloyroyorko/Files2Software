@@ -15,8 +15,7 @@ flowchart TD
   V --> R[Release package and human review]
 ```
 
-Current implementation: C (schema and CLI); P is an unconditional deny gate.
-Every other box is planned, not implemented.
+Current implementation: Windows editor, schema and CLI, SQLite, domain-control challenge, and Android source template renderer. The binary build/release gate remains disabled. Other build, signing, and release components are planned.
 
 ## Boundaries
 UI never invokes arbitrary shell commands. Validated project configuration contains no secret material.

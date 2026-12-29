@@ -12,8 +12,19 @@ test_normalization (tests.test_config.ConfigTests.test_normalization) ... ok
 test_reject_invalid_identity (tests.test_config.ConfigTests.test_reject_invalid_identity) ... ok
 test_reject_invalid_urls (tests.test_config.ConfigTests.test_reject_invalid_urls) ... ok
 test_valid_config (tests.test_config.ConfigTests.test_valid_config) ... ok
+test_gui_start_save_and_challenge (tests.test_gui.GuiTests.test_gui_start_save_and_challenge) ... This plugin does not support propagateSizeHints()
+ok
+test_export_gate_assets_and_policy (tests.test_milestones.ExportTests.test_export_gate_assets_and_policy) ... ok
+test_template_static_controls (tests.test_milestones.ExportTests.test_template_static_controls) ... ok
+test_all_domains_required (tests.test_milestones.OwnershipTests.test_all_domains_required) ... ok
+test_expired_challenge (tests.test_milestones.OwnershipTests.test_expired_challenge) ... ok
+test_private_resolution_rejected_before_socket (tests.test_milestones.OwnershipTests.test_private_resolution_rejected_before_socket) ... ok
+test_verified_config_bound_to_session (tests.test_milestones.OwnershipTests.test_verified_config_bound_to_session) ... ok
+test_branding_not_executable_markup (tests.test_milestones.ProjectTests.test_branding_not_executable_markup) ... ok
+test_crud_persistence_and_conflict (tests.test_milestones.ProjectTests.test_crud_persistence_and_conflict) ... ok
+test_icon_normalization (tests.test_milestones.ProjectTests.test_icon_normalization) ... ok
 
 ----------------------------------------------------------------------
-Ran 14 tests in 1.489s
+Ran 24 tests in 1.039s
 
 OK
