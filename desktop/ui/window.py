@@ -50,7 +50,7 @@ class Window(QMainWindow):
                               ("Duplicate project", self.duplicate), ("Delete project", self.delete)]:
             button = QPushButton(label); button.clicked.connect(action); sidebar.addWidget(button)
         sidebar.addWidget(QLabel("Maloy Roy Orko\nWeb Security Insights"))
-        left = QWidget(); left.setLayout(sidebar); left.setFixedWidth(240)
+        left = QWidget(); left.setObjectName("Sidebar"); left.setLayout(sidebar); left.setFixedWidth(240)
         layout.addWidget(left)
         body = QWidget(); content = QVBoxLayout(body)
         heading = QLabel("Application configuration")
@@ -60,9 +60,10 @@ class Window(QMainWindow):
         self.fields = {}
         for key, label in [("app_name", "Application name"), ("website_url", "Website HTTPS URL"),
             ("android_package", "Android package"), ("ios_bundle", "iOS bundle"), ("version_name", "Version"),
-            ("allowed_domains", "Additional verified domains (comma-separated, include main domain)")]:
+            ("allowed_domains", "Verified domains")]:
             field = QLineEdit(); field.setMaxLength(2048)
             self.fields[key] = field; form.addRow(label, field)
+        self.fields["allowed_domains"].setPlaceholderText("Optional; comma-separated, include website host")
         self.build = QSpinBox(); self.build.setRange(1, 2_100_000_000); form.addRow("Build number", self.build)
         content.addLayout(form)
         brand = QGroupBox("Branding"); bform = QFormLayout(brand)
@@ -79,7 +80,7 @@ class Window(QMainWindow):
         iconrow.addWidget(icon); iconrow.addWidget(clear); bform.addRow("App icon", iconrow)
         content.addWidget(brand)
         actions = QHBoxLayout()
-        save = QPushButton("Save project"); save.clicked.connect(self.save)
+        save = QPushButton("Save project"); save.setObjectName("Primary"); save.clicked.connect(self.save)
         challenge = QPushButton("Create ownership challenge"); challenge.clicked.connect(self.challenge)
         self.verify_button = QPushButton("Verify domains"); self.verify_button.clicked.connect(self.verify)
         actions.addWidget(save); actions.addWidget(challenge); actions.addWidget(self.verify_button)
@@ -88,7 +89,7 @@ class Window(QMainWindow):
         self.challenge_text.setPlaceholderText("Ownership verification instructions appear here.")
         content.addWidget(self.challenge_text)
         self.export_button = QPushButton("Export Android source (not APK)")
-        self.export_button.clicked.connect(self.export); content.addWidget(self.export_button)
+        self.export_button.setObjectName("Primary"); self.export_button.clicked.connect(self.export); content.addWidget(self.export_button)
         self.notice = QLabel("No mobile binaries or signing in this milestone.")
         self.notice.setTextFormat(Qt.TextFormat.PlainText); self.notice.setWordWrap(True); content.addWidget(self.notice)
         content.addStretch()
@@ -112,7 +113,17 @@ class Window(QMainWindow):
         pv.addWidget(hint, 1); layout.addWidget(preview)
         self.preview = preview
         self.setCentralWidget(root)
-        self.setStyleSheet("QWidget{font-size:13px;} QLineEdit,QSpinBox,QPlainTextEdit{padding:6px;} QPushButton{padding:8px;} QGroupBox{font-weight:600;margin-top:12px;} QGroupBox::title{padding:0 6px;}")
+        self.setStyleSheet("""
+            QWidget {font-size:13px;color:#202020;background:#fafafa;}
+            QWidget#Sidebar {background:#f0f0f0;border-radius:9px;}
+            QLineEdit,QSpinBox,QPlainTextEdit,QListWidget {background:white;border:1px solid #d0d0d0;border-radius:5px;padding:7px;}
+            QPushButton {background:white;border:1px solid #cccccc;border-radius:5px;padding:8px;}
+            QPushButton:hover {background:#eeeeee;}
+            QPushButton#Primary {background:#202020;color:white;border:1px solid #202020;}
+            QPushButton:disabled,QPushButton#Primary:disabled {background:#e8e8e8;color:#888888;border-color:#d5d5d5;}
+            QGroupBox {font-weight:600;margin-top:12px;border:1px solid #d0d0d0;border-radius:7px;}
+            QGroupBox::title {padding:0 6px;}
+            """)
         for field in self.fields.values(): field.textChanged.connect(self.edited)
         self.build.valueChanged.connect(self.edited)
         self.accent.textChanged.connect(self.update_preview)

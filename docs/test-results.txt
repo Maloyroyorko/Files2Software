@@ -25,6 +25,6 @@ test_crud_persistence_and_conflict (tests.test_milestones.ProjectTests.test_crud
 test_icon_normalization (tests.test_milestones.ProjectTests.test_icon_normalization) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 1.039s
+Ran 24 tests in 1.402s
 
 OK
