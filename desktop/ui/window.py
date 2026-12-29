@@ -90,7 +90,9 @@ class Window(QMainWindow):
         content.addWidget(self.challenge_text)
         self.export_button = QPushButton("Export Android source (not APK)")
         self.export_button.setObjectName("Primary"); self.export_button.clicked.connect(self.export); content.addWidget(self.export_button)
-        self.notice = QLabel("No mobile binaries or signing in this milestone.")
+        self.android_button = QPushButton("Android build & signing manager")
+        self.android_button.clicked.connect(self.android_manager); content.addWidget(self.android_button)
+        self.notice = QLabel("Verify your domains before exporting or building. Store review is separate.")
         self.notice.setTextFormat(Qt.TextFormat.PlainText); self.notice.setWordWrap(True); content.addWidget(self.notice)
         content.addStretch()
         scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setWidget(body)
@@ -268,6 +270,16 @@ class Window(QMainWindow):
         self.guarded(lambda: self.export_button.setEnabled(session.permits(self.config())))
         self.message("Domain control verified for this configuration. Store review is separate.")
 
+    def android_manager(self):
+        def run():
+            from desktop.ui.android_build import AndroidBuildDialog
+            config=self.config()
+            self.current=self.store.save(config,self.branding(),self.icon_bytes,self.current)
+            self.reload()
+            dialog=AndroidBuildDialog(self,self.current,self.proof,self.store.path)
+            dialog.exec()
+        self.guarded(run)
+
     def export(self):
         def run():
             config = self.config()
@@ -278,7 +290,7 @@ class Window(QMainWindow):
             self.current = self.store.save(config, self.branding(), self.icon_bytes, self.current)
             destination = Path(directory) / (config.android_package + "-android")
             export_android(self.current, self.proof, destination)
-            self.reload(); self.message(f"Android source exported to {destination}. Build/signing not included.")
+            self.reload(); self.message(f"Android source exported to {destination}. Use the Android build manager for APK/AAB generation.")
         self.guarded(run)
 
 def run():

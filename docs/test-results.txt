@@ -1,3 +1,12 @@
+test_debug_build_orchestration_mock (tests.test_android_build.BuildTests.test_debug_build_orchestration_mock) ... ok
+test_failure_never_publishes (tests.test_android_build.BuildTests.test_failure_never_publishes) ... ok
+test_gate_rejects_unverified_before_tool_execution (tests.test_android_build.BuildTests.test_gate_rejects_unverified_before_tool_execution) ... ok
+test_missing_components_report (tests.test_android_build.BuildTests.test_missing_components_report) ... ok
+test_password_redacted_and_pkcs12_consistency (tests.test_android_build.BuildTests.test_password_redacted_and_pkcs12_consistency) ... ok
+test_real_keystore_creation_and_inspection (tests.test_android_build.BuildTests.test_real_keystore_creation_and_inspection) ... ok
+test_real_keytool_and_bundle_signing (tests.test_android_build.BuildTests.test_real_keytool_and_bundle_signing) ... skipped 'JDK tools required'
+test_release_requires_continuity (tests.test_android_build.BuildTests.test_release_requires_continuity) ... ok
+test_signing_registry_persists_and_prevents_mismatch (tests.test_android_build.BuildTests.test_signing_registry_persists_and_prevents_mismatch) ... ok
 test_malformed_rejected (tests.test_cli.CliTests.test_malformed_rejected) ... ok
 test_oversized_rejected (tests.test_cli.CliTests.test_oversized_rejected) ... ok
 test_unknown_secret_not_echoed (tests.test_cli.CliTests.test_unknown_secret_not_echoed) ... ok
@@ -12,6 +21,7 @@ test_normalization (tests.test_config.ConfigTests.test_normalization) ... ok
 test_reject_invalid_identity (tests.test_config.ConfigTests.test_reject_invalid_identity) ... ok
 test_reject_invalid_urls (tests.test_config.ConfigTests.test_reject_invalid_urls) ... ok
 test_valid_config (tests.test_config.ConfigTests.test_valid_config) ... ok
+test_android_manager_uses_masked_passwords (tests.test_gui.GuiTests.test_android_manager_uses_masked_passwords) ... ok
 test_gui_start_save_and_challenge (tests.test_gui.GuiTests.test_gui_start_save_and_challenge) ... This plugin does not support propagateSizeHints()
 ok
 test_export_gate_assets_and_policy (tests.test_milestones.ExportTests.test_export_gate_assets_and_policy) ... ok
@@ -25,6 +35,6 @@ test_crud_persistence_and_conflict (tests.test_milestones.ProjectTests.test_crud
 test_icon_normalization (tests.test_milestones.ProjectTests.test_icon_normalization) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 1.402s
+Ran 34 tests in 2.943s
 
-OK
+OK (skipped=1)

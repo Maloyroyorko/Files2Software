@@ -7,9 +7,11 @@ from PySide6.QtWidgets import QApplication
 from desktop.core.projects import ProjectStore
 from desktop.ui.window import Window
 
+APP = QApplication.instance() or QApplication([])
+
 class GuiTests(unittest.TestCase):
     def test_gui_start_save_and_challenge(self):
-        app = QApplication.instance() or QApplication([])
+        app = APP
         with tempfile.TemporaryDirectory() as folder:
             window = Window(ProjectStore(Path(folder)/"db"))
             window.show()
@@ -26,3 +28,22 @@ class GuiTests(unittest.TestCase):
             self.assertIsNone(window.proof)
             self.assertFalse(window.export_button.isEnabled())
             window.close()
+            window.deleteLater()
+            app.processEvents()
+
+    def test_android_manager_uses_masked_passwords(self):
+        from desktop.ui.android_build import AndroidBuildDialog
+        from PySide6.QtWidgets import QLineEdit
+        from desktop.core.config import ProjectConfig
+        from desktop.core.projects import Branding, Project
+        app=APP
+        config=ProjectConfig(app_name="Fixture",website_url="https://example.com/",android_package="com.example.fixture",ios_bundle="com.example.fixture")
+        with tempfile.TemporaryDirectory() as folder:
+            dialog=AndroidBuildDialog(None,Project("test",1,config,Branding()),None,Path(folder)/"db")
+            self.assertEqual(dialog.password.echoMode(),QLineEdit.EchoMode.Password)
+            self.assertEqual(dialog.key_password.echoMode(),QLineEdit.EchoMode.Password)
+            dialog.password.setText("fixture-password")
+            dialog.reject()
+            self.assertEqual(dialog.password.text(),"")
+            dialog.deleteLater()
+            app.processEvents()

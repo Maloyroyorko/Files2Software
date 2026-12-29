@@ -12,9 +12,9 @@
 | M07 | Branding editor and mobile preview | Implemented; offline preview and bounded icon normalization |
 | M08 | Native Android template | Implemented; exported fixture compiled successfully in hosted Android CI |
 | M09 | Android WebView | Implemented; static checks and debug compilation passed; emulator/device verification pending |
-| M10 | Dependency setup | Planned |
-| M11 | APK/AAB engine | Planned |
-| M12 | Android signing | Planned |
+| M10 | Dependency setup | Implemented discovery, validation and fixed SDK package installation; JDK/Gradle bootstrap guided |
+| M11 | APK/AAB engine | Implemented debug APK and signed release APK/AAB pipeline; hosted fixture verification pending |
+| M12 | Android signing | Implemented owner PKCS12 creation, JKS/PKCS12 import, certificate continuity, signing and verification; hosted fixture verification pending |
 | M13 | Native iOS template | Planned |
 | M14 | WKWebView | Planned |
 | M15 | macOS build integration | Planned |
