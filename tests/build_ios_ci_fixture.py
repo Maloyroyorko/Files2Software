@@ -14,6 +14,7 @@ def main():
         report=build_ios(project,proof,root/"simulator")
         assert report["mode"]=="unsigned-simulator"
         assert "Web2Native.app" in report["files"]
+        assert (root/"simulator/Web2Native.app/PrivacyInfo.xcprivacy").is_file()
         print("iOS simulator fixture compiled and identity verified",flush=True)
         project,proof=verified()
         project=replace(project,branding=Branding(features=MobileFeatures(deep_links=True, files=True, ios_push=True)))
@@ -24,6 +25,7 @@ def main():
             "-archivePath",archive,"CODE_SIGNING_ALLOWED=NO","CODE_SIGNING_REQUIRED=NO","archive"],
             "Unsigned device archive fixture",diagnostics=True)
         _validate_app(archive/"Products/Applications/Web2Native.app",project,"iPhoneOS")
+        assert (archive/"Products/Applications/Web2Native.app/PrivacyInfo.xcprivacy").is_file()
         print("Unsigned iOS device archive compiled and identity verified; not an IPA or signed release",flush=True)
 
 if __name__=="__main__":main()

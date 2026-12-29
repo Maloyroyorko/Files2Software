@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass
+from desktop.core.build_env import host_environment
 
 GRADLE_VERSION = "8.11.1"
 SDK_PLATFORM = "android-36"
@@ -27,12 +28,8 @@ def trusted_path(path):
     return path
 
 def clean_env(jdk, sdk):
-    env = dict(os.environ)
-    for key in list(env):
-        if key.upper() in {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS", "JAVA_OPTS",
-                           "W2N_STORE_PASSWORD", "W2N_KEY_PASSWORD", "CLASSPATH", "GRADLE_USER_HOME",
-                           "GRADLE_RO_DEP_CACHE", "ANDROID_USER_HOME", "ANDROID_PREFS_ROOT"} or key.upper().startswith("ORG_GRADLE_PROJECT_"):
-            env.pop(key, None)
+    env = host_environment()
+    env.pop("DEVELOPER_DIR", None)
     env.update(JAVA_HOME=str(jdk), ANDROID_HOME=str(sdk), ANDROID_SDK_ROOT=str(sdk))
     env["PATH"] = str(jdk / "bin") + os.pathsep + env.get("PATH", "")
     return env
@@ -109,6 +106,7 @@ class AndroidToolchain:
             "Android API 36": self.sdk / "platforms" / SDK_PLATFORM / "android.jar",
             "APK signing tool": self.build_tool("apksigner"),
             "APK alignment tool": self.build_tool("zipalign"),
+            "APK metadata tool": self.build_tool("aapt2"),
         }
         return tuple(name for name,path in components.items() if not path.is_file())
 

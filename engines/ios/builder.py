@@ -14,6 +14,7 @@ import tempfile
 import zipfile
 from datetime import datetime, timezone
 from engines.ios.exporter import export_ios
+from desktop.core.build_env import host_environment
 
 class IOSBuildError(RuntimeError):
     pass
@@ -43,7 +44,7 @@ def _mac_required():
         raise IOSBuildError("A Mac with Xcode 26+ is required. Export the iOS source and handoff to your trusted Mac.")
 
 def _invoke(args,stage,*,timeout=1200,diagnostics=False):
-    env={k:v for k,v in os.environ.items() if not k.startswith(("DYLD_", "LD_")) and k not in {"XCODE_XCCONFIG_FILE", "TOOLCHAINS"}}
+    env=host_environment()
     try:
         result=subprocess.run([str(v) for v in args],env=env,stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,stderr=subprocess.PIPE,shell=False,timeout=timeout,check=False)

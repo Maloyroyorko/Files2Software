@@ -95,6 +95,15 @@ def verify_apk(tools, path, expected=None):
     run_tool([tools.build_tool("zipalign"),"-c","-P","16","4",path],tools.env,stage="APK alignment verification")
     return fingerprints[0].lower()
 
+def verify_apk_identity(tools, path, config):
+    output=run_tool([tools.build_tool("aapt2"),"dump","badging",path],tools.env,
+                    stage="APK identity inspection",timeout=60).decode(errors="replace")
+    match=re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",output)
+    if not match or match.groups()!=(config.android_package,str(config.build_number),config.version_name):
+        raise ToolchainError("APK package or version does not match the project")
+    if not re.search(r"(?m)^targetSdkVersion:'36'\s*$",output):
+        raise ToolchainError("APK target SDK does not match the configured API 36")
+
 def sign_bundle(tools, credentials, source, destination, expected):
     run_tool([tools.java_tool("jarsigner"),"-keystore",credentials.keystore,
         "-storetype",credentials.store_type,"-storepass:env","W2N_STORE_PASSWORD",

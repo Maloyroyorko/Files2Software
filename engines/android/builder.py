@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import tempfile
 from engines.android.exporter import export_android
-from engines.android.signing import fingerprint, sign_apk, sign_bundle, verify_apk
+from engines.android.signing import fingerprint, sign_apk, sign_bundle, verify_apk, verify_apk_identity
 from engines.android.toolchain import run_tool, ToolchainError, build_environment
 
 def checksum(path):
@@ -32,6 +32,7 @@ def build_android(project, ownership, tools, destination: Path, *, signing=None,
             source=root/"app/build/outputs/apk/debug/app-debug.apk"
             result=outputs/"app-debug.apk"; shutil.copyfile(source,result)
             fp=verify_apk(tools,result)
+            verify_apk_identity(tools,result,project.config)
             mode="debug"
         else:
             fp=fingerprint(tools,signing)
@@ -40,6 +41,7 @@ def build_android(project, ownership, tools, destination: Path, *, signing=None,
             apk=root/"app/build/outputs/apk/release/app-release-unsigned.apk"
             bundle=root/"app/build/outputs/bundle/release/app-release.aab"
             sign_apk(tools,signing,apk,outputs/"app-release.apk",fp)
+            verify_apk_identity(tools,outputs/"app-release.apk",project.config)
             sign_bundle(tools,signing,bundle,outputs/"app-release.aab",fp)
             continuity.claim(project.config.android_package,fp,project.config.build_number)
             mode="release"

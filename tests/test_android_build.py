@@ -66,7 +66,7 @@ class BuildTests(unittest.TestCase):
             def compile_fixture(*args,**kwargs):
                 output=kwargs["cwd"]/"app/build/outputs/apk/debug";output.mkdir(parents=True)
                 (output/"app-debug.apk").write_bytes(b"mock fixture, not APK")
-            with patch.object(AndroidToolchain,"validate"),patch("engines.android.builder.run_tool",side_effect=compile_fixture),patch("engines.android.builder.verify_apk",return_value="a"*64):
+            with patch.object(AndroidToolchain,"validate"),patch("engines.android.builder.run_tool",side_effect=compile_fixture),patch("engines.android.builder.verify_apk",return_value="a"*64),patch("engines.android.builder.verify_apk_identity"):
                 report=build_android(project,proof,tools,root/"out")
             self.assertEqual(report["files"]["app-debug.apk"],hashlib.sha256(b"mock fixture, not APK").hexdigest())
             self.assertFalse(report["store_approval"])

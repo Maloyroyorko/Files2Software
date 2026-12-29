@@ -47,9 +47,10 @@ class ReleaseCandidateTests(unittest.TestCase):
 
     def test_env_scrubs_build_overrides(self):
         with patch.dict(os.environ,{"ORG_GRADLE_PROJECT_test":"test","GRADLE_USER_HOME":"fixture",
-                                  "JDK_JAVA_OPTIONS":"fixture","W2N_STORE_PASSWORD":"fixture","CLASSPATH":"fixture"}):
+                                  "JDK_JAVA_OPTIONS":"fixture","W2N_STORE_PASSWORD":"fixture","CLASSPATH":"fixture",
+                                  "GITHUB_TOKEN":"fixture","AWS_SECRET_ACCESS_KEY":"fixture"}):
             env=clean_env(Path("jdk"),Path("sdk"))
-            for key in ("ORG_GRADLE_PROJECT_test","GRADLE_USER_HOME","JDK_JAVA_OPTIONS","W2N_STORE_PASSWORD","CLASSPATH"):
+            for key in ("ORG_GRADLE_PROJECT_test","GRADLE_USER_HOME","JDK_JAVA_OPTIONS","W2N_STORE_PASSWORD","CLASSPATH","GITHUB_TOKEN","AWS_SECRET_ACCESS_KEY"):
                 self.assertNotIn(key,env)
         with tempfile.TemporaryDirectory() as tmp,patch("engines.android.toolchain.Path.home",return_value=Path(tmp)):
             tools=AndroidToolchain(Path(tmp),Path(tmp)/"gradle",Path(tmp))
@@ -57,6 +58,20 @@ class ReleaseCandidateTests(unittest.TestCase):
             (Path(tmp)/".web2native-gradle/init.gradle").touch()
             with self.assertRaises(ToolchainError):
                 build_environment(tools)
+
+    def test_apk_identity_and_target_required(self):
+        from engines.android.signing import verify_apk_identity
+        project,_=verified()
+        tools=AndroidToolchain(Path("jdk"),Path("gradle"),Path("sdk"))
+        good=b"package: name='com.example.fixture' versionCode='1' versionName='1.0.0'\ntargetSdkVersion:'36'\n"
+        with patch("engines.android.signing.run_tool",return_value=good):
+            verify_apk_identity(tools,Path("fixture.apk"),project.config)
+        with patch("engines.android.signing.run_tool",return_value=good.replace(b"36",b"35")):
+            with self.assertRaises(ToolchainError):
+                verify_apk_identity(tools,Path("fixture.apk"),project.config)
+        with patch("engines.android.signing.run_tool",return_value=good.replace(b"com.example.fixture",b"com.example.other")):
+            with self.assertRaises(ToolchainError):
+                verify_apk_identity(tools,Path("fixture.apk"),project.config)
 
     def test_registry_build_rollback(self):
         with tempfile.TemporaryDirectory() as tmp:

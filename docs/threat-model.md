@@ -1,19 +1,18 @@
-# M02 — Security requirements and threat model
+# Security requirements and threat model
 
-Assets: website identity, branding, project configuration, signing keys, native binaries, user sessions, build workers and update channel.
+Credit: Maloy Roy Orko | Web Security Insights. Release candidate snapshot.
 
-| Threat | Required control | Phase 1 status |
+| Asset / threat | Implemented defense | Remaining acceptance |
 |---|---|---|
-| Unauthorized website wrapping | Independently verified ownership or documented permission; no release without verification | Source export gated by domain control; binary build disabled |
-| Unsafe config | Strict schema, no unknown fields, bounded parsing, no embedded credentials | Implemented |
-| Unsafe network destinations | HTTPS, exact allowed domains, public DNS/routing policy and redirect validation for future network operations | Fixed HTTPS endpoint; public-address resolution and TLS validation; synthetic tests only |
-| Unsafe template/build input | Escaping per output format, fixed tool arguments, isolated working directories | Source template generation with typed values and encoded resources; build isolation planned |
-| Secret disclosure | DPAPI/Credential Manager, Keychain, redacted logs, no plaintext export | No secret-bearing fields; vault planned |
-| Untrusted web content | Strict domain navigation, mandatory TLS validation, restricted bridges and file access, least permissions | Planned |
-| Signing continuity loss | Separate upload/release identity, fingerprint checks, owner-authorized rotations | Planned |
-| Supply chain compromise | Verified dependencies and templates, SBOM, signed updates, pinned CI actions | Planned; direct dependency version specified |
-| Unsafe remote iOS jobs | Owner-controlled Mac handoff with fresh domain proof; regenerate bundled sources, fixed Xcode invocations and timeouts; no private key transfer | Implemented local runner and manual handoff; automatic remote transport not implemented |
-| Noncompliant release | Current policy checklist and human review, no guaranteed store approval | Build disabled |
+| Unauthorized website wrapping | Expiring HTTPS domain-control proof bound to exact config; no unverified source/build | Owner legal rights and site-specific review |
+| Malformed configuration | Strict schema, bounded imports, typed exports and fixed build templates | Independent code review |
+| Unsafe verification destinations | Fixed direct HTTPS challenge endpoint, public IP resolution, no redirects, bounded response | Device networking behavior is not a firewall |
+| Untrusted WebView content | Exact HTTPS domains, strict TLS, limited permissions, no native JS bridge, Safe Browsing / fraud warning | Real-device WebView redirects, embedded resources and service workers need testing |
+| Private web data | Consent-based offline text, bounded snapshots, private storage, backup defaults and local clear control | Validate site-specific storage and account deletion |
+| Build input and environment | Fixed process vectors, fresh source directories, dedicated Gradle home and allowlisted subprocess environment | Host tools, dependencies, installation and local account remain trusted |
+| Signing credential handling | No saved passwords; transient per-process key tool environment, local owner keys and certificate continuity | Windows ACLs, backup, secure local machine; Apple Keychain owner setup |
+| Artifact substitution | APK/AAB signature verification; IPA identity/signature/profile checks; build hashes and candidate evidence | Physical-device tests, intended distribution signing and independently reviewed provenance |
+| Noncompliant release | Privacy/deletion links, store-readiness report and stable publication deny gate | Each app's policies, content, owner declarations and submitted store review |
+| Supply chain | Direct dependency versions, fresh generated source; build inventories and checksums | Exact transitive dependency/license audit and release signing |
 
-DNS syntax validation is not ownership or reachability verification. The optional verification flow checks public DNS addresses, validates TLS and reads only a bounded fixed challenge path without redirects or proxy use. Ownership proof is session-local and expires. WebView navigation and subresource restrictions are not a network firewall; WebView redirect behavior, service workers and device behavior still need testing. The tool does not perform credential handling or release signing.
-Threat model is a working document, not a completed audit or MASVS certification.
+This is a working threat model, not a completed independent security audit, MASVS certification or absolute security guarantee. The WebView domain policy does not control every network path; trust the websites being wrapped and their scripts and dependencies. A local adversary with the same user privileges can change tools and application data. Do not ship owner keys, tokens or signing passwords.
