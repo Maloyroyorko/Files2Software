@@ -6,12 +6,12 @@
 | M01 | Architecture and schema | Foundation implemented |
 | M02 | Threat model and security requirements | Baseline documented; config controls implemented |
 | M03 | Repository and CI initialization | Local repository and workflow prepared; hosted execution pending |
-| M04 | Windows GUI | Implemented; Linux offscreen smoke test passed; Windows runtime pending |
+| M04 | Windows GUI | Implemented; Windows and Ubuntu offscreen CI tests passed |
 | M05 | Project management and database | Implemented; local CRUD and conflict tests passed |
 | M06 | Website verification and compatibility | Implemented HTTPS domain-control and URL preflight; synthetic tests passed; live site proof and rendering checks pending |
 | M07 | Branding editor and mobile preview | Implemented; offline preview and bounded icon normalization |
-| M08 | Native Android template | Implemented and export tested; SDK compilation pending |
-| M09 | Android WebView | Implemented; static checks passed; emulator/device verification pending |
+| M08 | Native Android template | Implemented; exported fixture compiled successfully in hosted Android CI |
+| M09 | Android WebView | Implemented; static checks and debug compilation passed; emulator/device verification pending |
 | M10 | Dependency setup | Planned |
 | M11 | APK/AAB engine | Planned |
 | M12 | Android signing | Planned |
