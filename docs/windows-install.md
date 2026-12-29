@@ -16,7 +16,7 @@ No Python installation is needed for the packaged editor. Android binary generat
 
 Build from trusted source on Windows x64 with Python 3.12, Inno Setup 6 and:
 ```powershell
-python -m pip install -r packaging/requirements-build.txt
-.\packaging\build-windows.ps1
+python -m pip install -r windows_packaging/requirements-build.txt
+.\windows_packaging\build-windows.ps1
 ```
 The script builds and launches both the portable and installed program in an offline self-test, then uninstalls the temporary test instance. Outputs are in dist/release. Never distribute a failed or incomplete build.
