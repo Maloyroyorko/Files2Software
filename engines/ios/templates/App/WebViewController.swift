@@ -35,6 +35,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var features: MobileFeatures?
     private struct SavedPage: Codable { let url: String; let text: String }
     private var exported: URL?
+    private var downloading = false
+    private let fileTypes = ["application/pdf":"pdf","image/png":"png","image/jpeg":"jpg","text/plain":"txt"]
     private var libraryURL: URL? {
         guard let directory = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
         return directory.appendingPathComponent("offline-pages.json")
@@ -255,13 +257,38 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         choices.append(("Delete", { [weak self] in var updated = records; updated.remove(at: index); self?.persist(updated) }))
         options(row.url, choices)
     }
-    private func exportText(_ text: String) {
+    private func download(_ url: URL) {
+        guard !downloading, exported == nil, policy.permits(url), url.absoluteString.count <= 2048 else { return }
+        downloading = true
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false; config.httpCookieStorage = nil; config.urlCredentialStorage = nil
+        config.timeoutIntervalForRequest = 10; config.timeoutIntervalForResource = 30
+        let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+        Task { @MainActor in
+            defer { downloading = false; session.invalidateAndCancel() }
+            do {
+                var request = URLRequest(url: url); request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+                let (bytes, response) = try await session.bytes(for: request)
+                guard let response = response as? HTTPURLResponse, response.statusCode == 200,
+                      policy.permits(response.url), response.expectedContentLength <= 10_485_760,
+                      let mime = response.mimeType, let ext = fileTypes[mime] else { notice("Download blocked"); return }
+                var data = Data()
+                for try await byte in bytes {
+                    guard data.count < 10_485_760 else { notice("File exceeds 10 MiB"); return }
+                    data.append(byte)
+                }
+                exportData(data, name: "download." + ext)
+            } catch { notice("Download failed") }
+        }
+    }
+    private func exportText(_ text: String) { exportData(Data(text.utf8), name: "page.txt") }
+    private func exportData(_ data: Data, name: String) {
         if let old = exported { try? FileManager.default.removeItem(at: old.deletingLastPathComponent()) }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let file = folder.appendingPathComponent("page.txt")
+        let file = folder.appendingPathComponent(name)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: file, options: [.atomic, .completeFileProtection])
+            try data.write(to: file, options: [.atomic, .completeFileProtection])
             exported = file
             let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
             picker.delegate = self
@@ -306,6 +333,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
                  decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.isForMainFrame, features?.files == true,
+           let response = navigationResponse.response as? HTTPURLResponse,
+           let url = response.url, policy.permits(url), let mime = response.mimeType, fileTypes[mime] != nil,
+           !navigationResponse.canShowMIMEType || response.value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true {
+            decisionHandler(.cancel)
+            confirm("Download a public file? No website session cookies will be sent.") { [weak self] in self?.download(url) }
+            return
+        }
         guard policy.permits(navigationResponse.response.url), navigationResponse.canShowMIMEType else {
             status.text = "Response blocked by domain policy"
             decisionHandler(.cancel)
@@ -348,4 +383,11 @@ extension WebViewController {
     }
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { cleanupExport() }
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cleanupExport() }
+}
+
+private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
 }

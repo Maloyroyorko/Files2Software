@@ -104,6 +104,12 @@ def _validate_app(app,project,platform,team=None,distribution=False):
         if (entitlements.get("application-identifier")!=team+"."+config.ios_bundle or
             entitlements.get("get-task-allow",False) is not False):
             raise IOSBuildError("Distribution entitlements do not match the app")
+        features=project.branding.features
+        if features.ios_push and entitlements.get("aps-environment")!="production":
+            raise IOSBuildError("Requested production APNs entitlement is missing")
+        if features.deep_links and set(entitlements.get("com.apple.developer.associated-domains",[])) != {
+                "applinks:"+domain for domain in config.navigation_domains}:
+            raise IOSBuildError("Requested associated domains are missing or mismatched")
         profile=app/"embedded.mobileprovision"
         if not profile.is_file():raise IOSBuildError("Distribution provisioning profile missing")
         decoded,_=_invoke(["/usr/bin/security","cms","-D","-i",profile],"Provisioning profile inspection")

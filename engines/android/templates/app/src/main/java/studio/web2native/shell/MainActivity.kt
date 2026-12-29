@@ -15,6 +15,9 @@ import android.webkit.*
 import android.widget.*
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -24,7 +27,8 @@ class MainActivity : Activity() {
     private var failed = false
     private lateinit var features: JSONObject
     private var chooser: ValueCallback<Array<Uri>>? = null
-    private var pendingText: String? = null
+    private var pendingBytes: ByteArray? = null
+    private var downloading = false
     private val saved by lazy { getSharedPreferences("native_library", MODE_PRIVATE) }
     private fun enabled(name: String) = features.optBoolean(name)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -122,6 +126,13 @@ class MainActivity : Activity() {
                 } catch (_: Exception) { chooser = null; callback.onReceiveValue(null) }
                 return true
             }
+        }
+        web.setDownloadListener { url, _, _, _, _ ->
+            if (enabled("files") && url.length <= 2048 && policy.permits(url) && web.url?.let(policy::permits) == true) {
+                AlertDialog.Builder(this).setTitle("Download file")
+                    .setMessage("Download a public PDF, PNG, JPEG or text file? No website session cookies will be sent.")
+                    .setNegativeButton("Cancel", null).setPositiveButton("Download") { _, _ -> download(url) }.show()
+            } else status.text = "Download blocked or unavailable"
         }
         root.addView(controls)
         root.addView(status)
@@ -231,11 +242,47 @@ class MainActivity : Activity() {
                 .setPositiveButton("Delete", { _, _ -> saved.edit().remove("records").apply() }).show()
         }.show()
     }
-    private fun exportText(value: String) {
-        pendingText = value
+    private val fileTypes = mapOf("application/pdf" to "pdf", "image/png" to "png", "image/jpeg" to "jpg", "text/plain" to "txt")
+    private fun download(url: String) {
+        if (downloading || pendingBytes != null) return
+        downloading = true
+        Thread {
+            var connection: HttpsURLConnection? = null
+            try {
+                if (!policy.permits(url)) throw IllegalArgumentException()
+                connection = URL(url).openConnection() as HttpsURLConnection
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = 10000; connection.readTimeout = 10000
+                connection.useCaches = false
+                connection.setRequestProperty("Accept-Encoding", "identity")
+                val mime = connection.contentType?.substringBefore(';')?.trim()?.lowercase() ?: ""
+                val extension = fileTypes[mime] ?: throw IllegalArgumentException()
+                if (connection.responseCode != 200 || connection.contentLengthLong > 10485760L) throw IllegalArgumentException()
+                val output = ByteArrayOutputStream()
+                val deadline = android.os.SystemClock.elapsedRealtime() + 30000
+                connection.inputStream.use { input ->
+                    val chunk = ByteArray(8192)
+                    while (true) {
+                        if (android.os.SystemClock.elapsedRealtime() > deadline) throw java.io.IOException()
+                        val count = input.read(chunk)
+                        if (count < 0) break
+                        if (output.size() + count > 10485760) throw java.io.IOException()
+                        output.write(chunk, 0, count)
+                    }
+                }
+                runOnUiThread { if (!isFinishing && !isDestroyed) exportBytes(output.toByteArray(), mime, "download.$extension") }
+            } catch (_: Exception) {
+                runOnUiThread { if (!isDestroyed) status.text = "Download failed or blocked" }
+            } finally { connection?.disconnect(); runOnUiThread { downloading = false } }
+        }.start()
+    }
+    private fun exportText(value: String) = exportBytes(value.toByteArray(Charsets.UTF_8), "text/plain", "page.txt")
+    private fun exportBytes(value: ByteArray, mime: String, name: String) {
+        if (pendingBytes != null) return
+        pendingBytes = value
         try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE); type = "text/plain"; putExtra(Intent.EXTRA_TITLE, "page.txt")
-        }, 72) } catch (_: Exception) { pendingText = null }
+            addCategory(Intent.CATEGORY_OPENABLE); type = mime; putExtra(Intent.EXTRA_TITLE, name)
+        }, 72) } catch (_: Exception) { pendingBytes = null }
     }
     @Deprecated("Activity result API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -252,9 +299,9 @@ class MainActivity : Activity() {
             } catch (_: Exception) { false }
             callback?.onReceiveValue(if (valid && uri != null) arrayOf(uri) else null)
         } else if (requestCode == 72) {
-            val value = pendingText; pendingText = null
+            val value = pendingBytes; pendingBytes = null
             if (uri != null && value != null) try {
-                contentResolver.openOutputStream(uri)?.use { it.write(value.toByteArray(Charsets.UTF_8)) }
+                contentResolver.openOutputStream(uri)?.use { it.write(value) }
             } catch (_: Exception) { Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show() }
         }
     }
@@ -263,7 +310,7 @@ class MainActivity : Activity() {
         if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
     override fun onDestroy() {
-        chooser?.onReceiveValue(null); chooser = null; pendingText = null
+        chooser?.onReceiveValue(null); chooser = null; pendingBytes = null
         if (::web.isInitialized) {
             web.stopLoading()
             (web.parent as? android.view.ViewGroup)?.removeView(web)

@@ -21,7 +21,7 @@
 | M16 | iOS signing and archive | Implemented owner-controlled archive/export with signature/provisioning checks; unsigned archive passed and signing flow unit-tested; actual signed IPA requires owner Apple credentials |
 | M17 | Navigation/accessibility | Implemented native controls and accessibility; real assistive-technology testing pending |
 | M18 | Notifications/deep links | Implemented opt-in FCM/APNs and verified link routing; provider setup and device delivery testing pending |
-| M19 | File management/sharing | Implemented native link sharing, document selection/export; device tests pending; no automatic downloads |
+| M19 | File management/sharing | Implemented native link sharing, document selection/export and bounded public downloads; device tests pending |
 | M20 | Offline content/bookmarks | Implemented explicit bounded text snapshots and bookmarks; device tests pending |
 | M21 | Mobile hardening | Planned |
 | M22 | Desktop/build security | Planned |
