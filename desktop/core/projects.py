@@ -3,14 +3,34 @@ from dataclasses import dataclass
 from pathlib import Path
 import sqlite3
 import uuid
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from desktop.core.config import ProjectConfig
+
+class MobileFeatures(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    deep_links: bool = False
+    sharing: bool = True
+    files: bool = False
+    offline: bool = True
+    ios_push: bool = False
+    firebase_app_id: str = Field(default="", max_length=160, pattern=r"^(?:1:[0-9]+:android:[a-fA-F0-9]+)?$")
+    firebase_project: str = Field(default="", max_length=64, pattern=r"^(?:[a-z][a-z0-9-]+)?$")
+    firebase_sender: str = Field(default="", max_length=32, pattern=r"^[0-9]*$")
+    firebase_api_key: str = Field(default="", max_length=100, pattern=r"^[A-Za-z0-9_-]*$")
+
+    @model_validator(mode="after")
+    def validate_firebase(self):
+        fields = (self.firebase_app_id, self.firebase_project, self.firebase_sender, self.firebase_api_key)
+        if any(fields) and (not all(fields) or self.firebase_app_id.split(":")[1] != self.firebase_sender):
+            raise ValueError("Provide all four matching public Firebase app settings or leave all blank")
+        return self
 
 class Branding(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     accent: str = Field(default="#222222", pattern=r"^#[0-9A-Fa-f]{6}$")
     splash: str = Field(default="Welcome", max_length=80)
     dark: bool = False
+    features: MobileFeatures = Field(default_factory=MobileFeatures)
 
     @field_validator("splash")
     @classmethod

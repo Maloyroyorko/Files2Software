@@ -6,7 +6,7 @@ Designed by **Maloy Roy Orko | Web Security Insights**
 https://www.websecurityinsights.my.id/
 
 ## Status
-Development 0.4.0 — M13–M16 iOS template, Mac runner and distribution signing workflow.
+Development 0.5.0 — M17–M20 native accessibility, notifications, verified links, file tools, sharing and offline saved pages.
 PySide6 desktop editor, SQLite project storage, HTTPS domain-control challenge,
 offline branding preview and owner-gated Android/Kotlin source export.
 The Android Build & Signing Manager generates debug APKs and owner-signed release APK/AAB pairs using a configured toolchain. The iOS Build & Signing Manager exports a native Xcode project and a non-secret handoff; a trusted Mac with Xcode 26+ builds an unsigned simulator app or owner-signed archive and IPA. Windows executable packaging is not implemented yet.
@@ -23,7 +23,7 @@ To validate a project JSON without networking, run `python main.py example-proje
 
 ### Use the editor
 1. Enter the website HTTPS URL, application name, Android and iOS identifiers, and version.
-2. Set branding and optionally import a PNG/JPEG icon. Save the project.
+2. Set branding, optionally import a PNG/JPEG icon and configure **Native features and notifications**. Save the project.
 3. Create an ownership challenge. Place the exact token at the displayed HTTPS path on
    every configured domain, responding with text/plain, HTTP 200, no redirect.
 4. Verify the domains before the 15-minute challenge expires. Any config edit invalidates proof.
@@ -44,6 +44,8 @@ python -m engines.ios.mac_runner /path/to/handoff.json /path/to/simulator-output
 python -m engines.ios.mac_runner /path/to/handoff.json /path/to/release-output --mode distribution --team ABCDEFGHIJ
 ```
 For manual signing, add `--style manual --profile "Installed profile"`. A signing identity can be selected by certificate SHA-1 fingerprint using `--certificate`. No credentials or profiles are imported into the Windows application. Simulator output is not a device-installable IPA; signed release export is dependent on the owner's Apple setup. No publishing is automated.
+
+See [native features and owner setup](docs/m17-m20.md) for push, domain association files, document export and offline bookmarks. Push provider setup and device testing are required.
 
 A domain-control proof is not a legal rights determination. Only package sites you are authorized
 to publish. The desktop preview shows branding, not a live website.

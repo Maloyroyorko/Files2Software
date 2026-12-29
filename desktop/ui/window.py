@@ -4,10 +4,10 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, Qt, Signal, QStandar
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QFormLayout, QLineEdit, QSpinBox, QListWidget, QPushButton, QLabel, QCheckBox,
-    QFileDialog, QMessageBox, QColorDialog, QPlainTextEdit, QGroupBox, QScrollArea)
+    QFileDialog, QMessageBox, QColorDialog, QPlainTextEdit, QGroupBox, QScrollArea, QDialog, QDialogButtonBox)
 from pydantic import ValidationError
 from desktop.core.config import ProjectConfig
-from desktop.core.projects import ProjectStore, Branding
+from desktop.core.projects import ProjectStore, Branding, MobileFeatures
 from desktop.core.assets import normalize_icon, MAX_IMAGE_BYTES
 from desktop.core.ownership import OwnershipSession, PATH
 from engines.android.exporter import export_android
@@ -36,6 +36,7 @@ class Window(QMainWindow):
         self.current = None
         self.proof = None
         self.icon_bytes = None
+        self.mobile_features = MobileFeatures()
         self.setWindowTitle("Web2Native Studio | Files2Software")
         self.resize(1180, 780)
         root = QWidget()
@@ -78,6 +79,7 @@ class Window(QMainWindow):
         icon = QPushButton("Import PNG/JPEG icon"); icon.clicked.connect(self.choose_icon)
         clear = QPushButton("Clear icon"); clear.clicked.connect(self.clear_icon)
         iconrow.addWidget(icon); iconrow.addWidget(clear); bform.addRow("App icon", iconrow)
+        features = QPushButton("Native features and notifications"); features.clicked.connect(self.edit_features); bform.addRow(features)
         content.addWidget(brand)
         actions = QHBoxLayout()
         save = QPushButton("Save project"); save.setObjectName("Primary"); save.clicked.connect(self.save)
@@ -153,8 +155,33 @@ class Window(QMainWindow):
         data["allowed_domains"] = tuple(x.strip() for x in data["allowed_domains"].split(",") if x.strip())
         return ProjectConfig(**data, build_number=self.build.value())
 
+    def edit_features(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Native mobile features")
+        form = QFormLayout(dialog)
+        fields = {}
+        for key, label in [("deep_links", "Verified app / universal links"), ("sharing", "Native page sharing"),
+                           ("files", "Document picker and text export"), ("offline", "Bookmarks and offline text"),
+                           ("ios_push", "Apple push notifications (APNs)")]:
+            widget = QCheckBox(); widget.setChecked(getattr(self.mobile_features, key))
+            form.addRow(label, widget); fields[key] = widget
+        for key, label in [("firebase_app_id", "Firebase Android app ID"), ("firebase_project", "Firebase project ID"),
+                           ("firebase_sender", "Firebase sender ID"), ("firebase_api_key", "Firebase public API key")]:
+            widget = QLineEdit(getattr(self.mobile_features, key)); form.addRow(label, widget); fields[key] = widget
+        notice = QLabel("Leave all Firebase fields blank to disable Android push. Never enter server keys or APNs private keys. Links require hosting association files.")
+        notice.setWordWrap(True); form.addRow(notice)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.rejected.connect(dialog.reject)
+        def accept():
+            try:
+                self.mobile_features = MobileFeatures(**{k: w.isChecked() if isinstance(w, QCheckBox) else w.text().strip() for k,w in fields.items()})
+                dialog.accept()
+            except ValidationError as error:
+                QMessageBox.warning(dialog, "Invalid features", str(error))
+        buttons.accepted.connect(accept); form.addRow(buttons); dialog.exec()
+
     def branding(self):
-        return Branding(accent=self.accent.text(), splash=self.splash.text(), dark=self.dark.isChecked())
+        return Branding(accent=self.accent.text(), splash=self.splash.text(), dark=self.dark.isChecked(), features=self.mobile_features)
 
     def reload(self):
         self.projects.clear()
@@ -166,6 +193,7 @@ class Window(QMainWindow):
             value = getattr(config, key)
             field.setText(", ".join(value) if key == "allowed_domains" else str(value))
         self.build.setValue(config.build_number)
+        self.mobile_features = brand.features
         self.accent.setText(brand.accent); self.splash.setText(brand.splash); self.dark.setChecked(brand.dark)
         self.icon_bytes = icon
         self.edited(); self.update_preview()
@@ -175,6 +203,7 @@ class Window(QMainWindow):
         for field in self.fields.values(): field.clear()
         self.fields["version_name"].setText("1.0.0")
         self.build.setValue(1)
+        self.mobile_features = MobileFeatures()
         self.accent.setText("#222222"); self.splash.setText("Welcome"); self.dark.setChecked(False)
         self.icon_bytes = None; self.edited(); self.update_preview()
 

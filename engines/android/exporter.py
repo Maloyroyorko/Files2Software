@@ -46,6 +46,33 @@ android {{
     kotlinOptions {{ jvmTarget = "17" }}
 }}
 """, encoding="utf-8")
+        features = project.branding.features
+        ns = "http://schemas.android.com/apk/res/android"
+        ET.register_namespace("android", ns)
+        attr = lambda name: "{" + ns + "}" + name
+        manifest = ET.parse(src / "AndroidManifest.xml")
+        application = manifest.find("application")
+        activity = application.find("activity")
+        activity.set(attr("launchMode"), "singleTop")
+        if features.deep_links:
+            for domain in config.navigation_domains:
+                intent = ET.SubElement(activity, "intent-filter", {attr("autoVerify"): "true"})
+                ET.SubElement(intent, "action", {attr("name"): "android.intent.action.VIEW"})
+                for category in ("DEFAULT", "BROWSABLE"):
+                    ET.SubElement(intent, "category", {attr("name"): "android.intent.category." + category})
+                ET.SubElement(intent, "data", {attr("scheme"): "https", attr("host"): domain})
+        if features.firebase_app_id:
+            manifest.getroot().insert(1, ET.Element("uses-permission", {attr("name"): "android.permission.POST_NOTIFICATIONS"}))
+            application.set(attr("name"), "studio.web2native.shell.PushApplication")
+            for key in ("firebase_messaging_auto_init_enabled", "firebase_analytics_collection_enabled"):
+                ET.SubElement(application, "meta-data", {attr("name"): key, attr("value"): "false"})
+            service = ET.SubElement(application, "service", {attr("name"): "studio.web2native.shell.PushService", attr("exported"): "false"})
+            intent = ET.SubElement(service, "intent-filter")
+            ET.SubElement(intent, "action", {attr("name"): "com.google.firebase.MESSAGING_EVENT"})
+            with (app / "build.gradle.kts").open("a", encoding="utf-8") as stream:
+                stream.write('\ndependencies { implementation("com.google.firebase:firebase-messaging:24.1.2") }\n')
+            shutil.copyfile(TEMPLATE.parent / "optional/FcmPush.kt", src / "java/studio/web2native/shell/MobilePush.kt")
+        manifest.write(src / "AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
         assets = src / "assets"
         assets.mkdir()
         (assets / "project.json").write_text(json.dumps({

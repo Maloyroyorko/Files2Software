@@ -1,6 +1,12 @@
 package studio.web2native.shell
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import org.json.JSONArray
+import org.json.JSONTokener
 import android.os.Bundle
 import android.graphics.Color
 import android.net.http.SslError
@@ -16,10 +22,18 @@ class MainActivity : Activity() {
     private lateinit var policy: NavigationPolicy
     private lateinit var initialUrl: String
     private var failed = false
+    private lateinit var features: JSONObject
+    private var chooser: ValueCallback<Array<Uri>>? = null
+    private var pendingText: String? = null
+    private val saved by lazy { getSharedPreferences("native_library", MODE_PRIVATE) }
+    private fun enabled(name: String) = features.optBoolean(name)
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val config = assets.open("project.json").bufferedReader().use { JSONObject(it.readText()) }
+        features = config.optJSONObject("features") ?: JSONObject()
         initialUrl = config.getString("website_url")
         val domains = config.getJSONArray("domains")
         policy = NavigationPolicy((0 until domains.length()).map { domains.getString(it) }.toSet())
@@ -34,11 +48,19 @@ class MainActivity : Activity() {
         val back = Button(this).apply { text = "Back"; setOnClickListener { if (web.canGoBack()) web.goBack() } }
         val home = Button(this).apply { text = "Home"; setOnClickListener { web.loadUrl(initialUrl) } }
         val refresh = Button(this).apply { text = "Refresh"; setOnClickListener { web.reload() } }
-        toolbar.addView(back); toolbar.addView(home); toolbar.addView(refresh)
+        val more = Button(this).apply { text = "More"; setOnClickListener { nativeMenu() } }
+        listOf(back, home, refresh, more).forEach {
+            it.contentDescription = it.text
+            it.minHeight = dp(48); it.minWidth = dp(48)
+            toolbar.addView(it, LinearLayout.LayoutParams(-2, -2))
+        }
+        val controls = HorizontalScrollView(this).apply { addView(toolbar); isFillViewport = true }
+
         status = TextView(this).apply {
             text = config.getString("splash")
             setTextColor(if (dark) Color.WHITE else Color.BLACK)
             setPadding(16, 8, 16, 8)
+            accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         web = WebView(this)
         WebView.setWebContentsDebuggingEnabled(false)
@@ -82,8 +104,26 @@ class MainActivity : Activity() {
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                if (!enabled("files") || view.url?.let(policy::permits) != true || params.isCaptureEnabled ||
+                    params.mode != FileChooserParams.MODE_OPEN) { callback.onReceiveValue(null); return true }
+                chooser?.onReceiveValue(null)
+                chooser = callback
+                val requested = params.acceptTypes.filter { it.isNotBlank() }
+                val allowed = arrayOf("application/pdf", "image/png", "image/jpeg", "text/plain")
+                    .filter { mime -> requested.isEmpty() || requested.any { it == "*/*" || it == mime || it == "image/*" && mime.startsWith("image/") } }
+                if (allowed.isEmpty()) { chooser = null; callback.onReceiveValue(null); return true }
+                try {
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
+                        putExtra(Intent.EXTRA_MIME_TYPES, allowed.toTypedArray())
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+                    }, 71)
+                } catch (_: Exception) { chooser = null; callback.onReceiveValue(null) }
+                return true
+            }
         }
-        root.addView(toolbar)
+        root.addView(controls)
         root.addView(status)
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -98,14 +138,132 @@ class MainActivity : Activity() {
             insets
         }
         root.requestApplyInsets()
-        if (policy.permits(initialUrl)) web.loadUrl(initialUrl)
+        if (policy.permits(initialUrl)) web.loadUrl(link(intent) ?: initialUrl)
         else status.text = "Invalid project URL"
+    }
+    private fun link(intent: Intent?): String? {
+        if (intent == null) return null
+        val allowed = intent.action == Intent.ACTION_VIEW && enabled("deep_links") ||
+            intent.action == "studio.web2native.PUSH_OPEN" && features.optString("firebase_app_id").isNotEmpty()
+        return if (allowed) intent.dataString?.takeIf { it.length <= 2048 && policy.permits(it) } else null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        link(intent)?.let { web.loadUrl(it) }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 70) MobilePush.permissionResult(this)
+    }
+
+    private fun safePage(): String? {
+        val url = web.url ?: return null
+        if (failed || url.length > 2048 || !policy.permits(url)) return null
+        return url.substringBefore('#').substringBefore('?')
+    }
+    private fun records() = try { JSONArray(saved.getString("records", "[]")) } catch (_: Exception) { JSONArray() }
+    private fun nativeMenu() {
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (enabled("sharing")) actions.add("Share page link" to { safePage()?.let {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, it) }, "Share link"))
+        } ?: Unit })
+        if (enabled("offline")) {
+            actions.add("Save bookmark" to { savePage(false) })
+            actions.add("Save offline text" to { savePage(true) })
+            actions.add("Saved pages" to { showSaved() })
+        }
+        if (enabled("files")) actions.add("Export page text" to { capture { value -> exportText(value) } })
+        if (features.optString("firebase_app_id").isNotEmpty()) actions.add("Notifications" to { MobilePush.menu(this) })
+        if (actions.isEmpty()) { Toast.makeText(this, "No additional features enabled", Toast.LENGTH_SHORT).show(); return }
+        AlertDialog.Builder(this).setTitle("Native tools").setItems(actions.map { it.first }.toTypedArray()) { _, n -> actions[n].second() }.show()
+    }
+    private fun capture(callback: (String) -> Unit) {
+        safePage() ?: return
+        val page = web.url
+        AlertDialog.Builder(this).setMessage("Save or export visible page text? It may contain sensitive information. Only continue if appropriate.")
+            .setNegativeButton("Cancel", null).setPositiveButton("Continue") { _, _ ->
+                if (safePage() == null || web.url != page) return@setPositiveButton
+                web.evaluateJavascript("(document.body?.innerText || '').slice(0,100000)") { json ->
+                    if (safePage() != null && web.url == page) {
+                        val value = try { JSONTokener(json).nextValue() as? String } catch (_: Exception) { null }
+                        if (value != null) callback(value.take(100000))
+                    }
+                }
+            }.show()
+    }
+    private fun savePage(offline: Boolean) {
+        val page = safePage() ?: return
+        fun save(text: String) {
+            val list = records()
+            if (list.length() >= 50 || (offline && (0 until list.length()).count { list.optJSONObject(it)?.optString("text")?.isNotEmpty() == true } >= 10)) {
+                Toast.makeText(this, "Saved page limit reached. Delete old entries.", Toast.LENGTH_LONG).show(); return
+            }
+            list.put(JSONObject().put("url", page).put("text", text))
+            saved.edit().putString("records", list.toString()).apply()
+            Toast.makeText(this, "Page saved", Toast.LENGTH_SHORT).show()
+        }
+        if (offline) capture { save(it) } else AlertDialog.Builder(this).setMessage("Save this page address on this device?")
+            .setNegativeButton("Cancel", null).setPositiveButton("Save") { _, _ -> save("") }.show()
+    }
+    private fun showSaved() {
+        val list = records()
+        if (list.length() == 0) { Toast.makeText(this, "No saved pages", Toast.LENGTH_SHORT).show(); return }
+        AlertDialog.Builder(this).setTitle("Saved pages").setItems(Array(list.length()) { list.getJSONObject(it).optString("url") }) { _, index ->
+            val row = list.getJSONObject(index)
+            val url = row.optString("url")
+            val text = row.optString("text")
+            val actions = mutableListOf("Open online")
+            if (text.isNotEmpty()) actions.add("Read offline")
+            if (text.isNotEmpty() && enabled("files")) actions.add("Export text")
+            actions.add("Delete")
+            AlertDialog.Builder(this).setTitle(url).setItems(actions.toTypedArray()) { _, n ->
+                when (actions[n]) {
+                    "Open online" -> if (policy.permits(url)) web.loadUrl(url)
+                    "Read offline" -> AlertDialog.Builder(this).setTitle("Offline text").setMessage(text).setPositiveButton("Close", null).show()
+                    "Export text" -> exportText(text)
+                    "Delete" -> { list.remove(index); saved.edit().putString("records", list.toString()).apply() }
+                }
+            }.show()
+        }.setNeutralButton("Clear all") { _, _ ->
+            AlertDialog.Builder(this).setMessage("Delete all saved pages?").setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", { _, _ -> saved.edit().remove("records").apply() }).show()
+        }.show()
+    }
+    private fun exportText(value: String) {
+        pendingText = value
+        try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = "text/plain"; putExtra(Intent.EXTRA_TITLE, "page.txt")
+        }, 72) } catch (_: Exception) { pendingText = null }
+    }
+    @Deprecated("Activity result API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data?.takeIf { resultCode == RESULT_OK && it.scheme == "content" }
+        if (requestCode == 71) {
+            val callback = chooser; chooser = null
+            val valid = try {
+                uri != null && web.url?.let(policy::permits) == true &&
+                    contentResolver.getType(uri) in setOf("application/pdf", "text/plain", "image/jpeg", "image/png") &&
+                    contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+                        it.moveToFirst() && !it.isNull(0) && it.getLong(0) in 0..10485760L
+                    } == true
+            } catch (_: Exception) { false }
+            callback?.onReceiveValue(if (valid && uri != null) arrayOf(uri) else null)
+        } else if (requestCode == 72) {
+            val value = pendingText; pendingText = null
+            if (uri != null && value != null) try {
+                contentResolver.openOutputStream(uri)?.use { it.write(value.toByteArray(Charsets.UTF_8)) }
+            } catch (_: Exception) { Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show() }
+        }
     }
     @Deprecated("Legacy back handling")
     override fun onBackPressed() {
         if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
     override fun onDestroy() {
+        chooser?.onReceiveValue(null); chooser = null; pendingText = null
         if (::web.isInitialized) {
             web.stopLoading()
             (web.parent as? android.view.ViewGroup)?.removeView(web)

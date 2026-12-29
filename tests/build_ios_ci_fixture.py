@@ -1,5 +1,7 @@
 """Hosted macOS test only: build an unsigned synthetic simulator app and device archive."""
 from pathlib import Path
+from dataclasses import replace
+from desktop.core.projects import Branding, MobileFeatures
 import tempfile
 from tests.test_ios import verified
 from engines.ios.builder import build_ios,_invoke,_validate_app
@@ -14,6 +16,7 @@ def main():
         assert "Web2Native.app" in report["files"]
         print("iOS simulator fixture compiled and identity verified",flush=True)
         project,proof=verified()
+        project=replace(project,branding=Branding(features=MobileFeatures(deep_links=True, files=True, ios_push=True)))
         source=export_ios(project,proof,root/"source")
         archive=root/"fixture.xcarchive"
         _invoke(["/usr/bin/xcodebuild","-project",source/"Web2Native.xcodeproj","-scheme","Web2Native",

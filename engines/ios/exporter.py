@@ -77,6 +77,16 @@ def export_ios(project, ownership, destination):
         app=root/"App"
         (root/"Config.xcconfig").write_text(
             f"PRODUCT_BUNDLE_IDENTIFIER = {config.ios_bundle}\nMARKETING_VERSION = {config.version_name}\nCURRENT_PROJECT_VERSION = {config.build_number}\n",encoding="utf-8")
+        features = project.branding.features
+        entitlements = {}
+        if features.deep_links:
+            entitlements["com.apple.developer.associated-domains"] = ["applinks:" + domain for domain in config.navigation_domains]
+        if features.ios_push:
+            entitlements["aps-environment"] = "production"
+        if entitlements:
+            with (app/"Capabilities.entitlements").open("wb") as handle: plistlib.dump(entitlements, handle)
+            with (root/"Config.xcconfig").open("a", encoding="utf-8") as handle:
+                handle.write("CODE_SIGN_ENTITLEMENTS = App/Capabilities.entitlements\n")
         info={
             "CFBundleDevelopmentRegion":"en","CFBundleDisplayName":config.app_name,
             "CFBundleExecutable":"$(EXECUTABLE_NAME)","CFBundleIdentifier":"$(PRODUCT_BUNDLE_IDENTIFIER)",

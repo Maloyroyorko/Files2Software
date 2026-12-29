@@ -1,12 +1,22 @@
 import UIKit
 import WebKit
+import UserNotifications
 
-private struct AppConfiguration: Decodable {
+struct MobileFeatures: Decodable {
+    let deep_links: Bool
+    let sharing: Bool
+    let files: Bool
+    let offline: Bool
+    let ios_push: Bool
+}
+
+struct AppConfiguration: Decodable {
     let website_url: String
     let domains: [String]
     let accent: String
     let splash: String
     let dark: Bool
+    let features: MobileFeatures?
 
     static func load() -> Self? {
         guard let url = Bundle.main.url(forResource: "ProjectConfig", withExtension: "json"),
@@ -16,12 +26,32 @@ private struct AppConfiguration: Decodable {
     }
 }
 
-final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, UIDocumentPickerDelegate {
     private var web: WKWebView?
     private var home: URL?
     private var policy = NavigationPolicy(domains: [])
     private let status = UILabel()
     private var failed = false
+    private var features: MobileFeatures?
+    private struct SavedPage: Codable { let url: String; let text: String }
+    private var exported: URL?
+    private var libraryURL: URL? {
+        guard let directory = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
+        return directory.appendingPathComponent("offline-pages.json")
+    }
+    private var pages: [SavedPage] {
+        guard let url = libraryURL, let data = try? Data(contentsOf: url), data.count <= 8_000_000 else { return [] }
+        return (try? JSONDecoder().decode([SavedPage].self, from: data)) ?? []
+    }
+    private func persist(_ pages: [SavedPage]) {
+        guard var url = libraryURL, let data = try? JSONEncoder().encode(pages) else { return }
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+            var values = URLResourceValues(); values.isExcludedFromBackup = true
+            try url.setResourceValues(values)
+        } catch { notice("Could not save pages") }
+    }
+
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -29,6 +59,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         status.textAlignment = .center
         status.numberOfLines = 0
         status.font = .preferredFont(forTextStyle: .footnote)
+        status.adjustsFontForContentSizeCategory = true
 
         guard let config = AppConfiguration.load(),
               let url = URL(string: config.website_url),
@@ -37,6 +68,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         policy = NavigationPolicy(domains: Set(config.domains))
         guard policy.permits(url) else { showUnavailable(); return }
         home = url
+        features = config.features
         overrideUserInterfaceStyle = config.dark ? .dark : .light
 
         let settings = WKWebViewConfiguration()
@@ -55,12 +87,20 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
         let toolbar = UIStackView(arrangedSubviews: [
             button("Back", #selector(goBack)), button("Home", #selector(goHome)),
-            button("Refresh", #selector(refresh))
+            button("Refresh", #selector(refresh)), button("More", #selector(nativeMenu))
         ])
         toolbar.axis = .horizontal
         toolbar.distribution = .fillEqually
         toolbar.backgroundColor = color(config.accent)
-        toolbar.tintColor = .white
+        let accent = color(config.accent)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        accent.getRed(&r, green: &g, blue: &b, alpha: &a)
+        func linear(_ c: CGFloat) -> CGFloat { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        let luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        for case let control as UIButton in toolbar.arrangedSubviews {
+            control.setTitleColor(luminance > 0.179 ? .black : .white, for: .normal)
+        }
+
         toolbar.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
         let stack = UIStackView(arrangedSubviews: [toolbar, status, browser])
         stack.axis = .vertical
@@ -98,6 +138,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         button.setTitle(title, for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.accessibilityLabel = title
+        button.titleLabel?.font = .preferredFont(forTextStyle: .body)
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
         button.addTarget(self, action: action, for: .touchUpInside)
         return button
     }
@@ -107,6 +151,147 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         if let home = home, policy.permits(home) { web?.load(URLRequest(url: home)) }
     }
     @objc private func refresh() { web?.reload() }
+
+    func openLink(_ url: URL?, fromPush: Bool = false) {
+        loadViewIfNeeded()
+        guard (fromPush ? features?.ios_push : features?.deep_links) == true,
+              let url = url, url.absoluteString.count <= 2048, policy.permits(url) else { return }
+        web?.load(URLRequest(url: url))
+    }
+
+    private func safePage() -> URL? {
+        guard !failed, let url = web?.url, policy.permits(url), url.absoluteString.count <= 2048,
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        parts.query = nil; parts.fragment = nil
+        return parts.url
+    }
+    private func notice(_ message: String) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+    private func confirm(_ message: String, _ action: @escaping () -> Void) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Continue", style: .default) { _ in action() })
+        present(alert, animated: true)
+    }
+    private func options(_ title: String, _ choices: [(String, () -> Void)]) {
+        let alert = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
+        for (label, action) in choices { alert.addAction(UIAlertAction(title: label, style: .default) { _ in action() }) }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.popoverPresentationController?.sourceView = view
+        alert.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: 60, width: 1, height: 1)
+        present(alert, animated: true)
+    }
+    @objc private func nativeMenu() {
+        var choices: [(String, () -> Void)] = []
+        if features?.sharing == true { choices.append(("Share page link", { [weak self] in
+            guard let self = self, let url = self.safePage() else { return }
+            let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            share.popoverPresentationController?.sourceView = self.view
+            share.popoverPresentationController?.sourceRect = CGRect(x: self.view.bounds.midX, y: 60, width: 1, height: 1)
+            self.present(share, animated: true)
+        })) }
+        if features?.offline == true {
+            choices.append(("Save bookmark", { [weak self] in self?.savePage(offline: false) }))
+            choices.append(("Save offline text", { [weak self] in self?.savePage(offline: true) }))
+            choices.append(("Saved pages", { [weak self] in self?.showSaved() }))
+        }
+        if features?.files == true { choices.append(("Export page text", { [weak self] in
+            self?.capture { [weak self] text in self?.exportText(text) }
+        })) }
+        if features?.ios_push == true { choices.append(("Notifications", { [weak self] in self?.pushMenu() })) }
+        options("Native tools", choices)
+    }
+    private func capture(_ callback: @escaping (String) -> Void) {
+        guard safePage() != nil, let page = web?.url else { return }
+        confirm("Save or export visible page text? It may contain sensitive information. Only continue if appropriate.") { [weak self] in
+            guard let self = self, self.safePage() != nil, self.web?.url == page else { return }
+            self.web?.evaluateJavaScript("(document.body?.innerText || '').slice(0,100000)") { [weak self] value, error in
+                guard self?.safePage() != nil, self?.web?.url == page, error == nil, let value = value as? String else { return }
+                callback(String(value.prefix(100000)))
+            }
+        }
+    }
+    private func savePage(offline: Bool) {
+        guard let page = safePage() else { return }
+        let save: (String) -> Void = { [weak self] text in
+            guard let self = self else { return }
+            var records = self.pages
+            guard records.count < 50, !offline || records.filter({ !$0.text.isEmpty }).count < 10 else { self.notice("Saved page limit reached. Delete old entries."); return }
+            records.append(SavedPage(url: page.absoluteString, text: text)); self.persist(records)
+        }
+        if offline { capture(save) }
+        else { confirm("Save this page address on this device?") { save("") } }
+    }
+    private func showSaved() {
+        var choices: [(String, () -> Void)] = pages.enumerated().map { index, page in
+            (page.url, { [weak self] in self?.showPage(index) })
+        }
+        choices.append(("Clear all", { [weak self] in self?.confirm("Delete all saved pages?") { self?.persist([]) } }))
+        options("Saved pages", choices)
+    }
+    private func showPage(_ index: Int) {
+        let records = pages
+        guard records.indices.contains(index) else { return }
+        let row = records[index]
+        var choices: [(String, () -> Void)] = [("Open online", { [weak self] in
+            guard let self = self, let url = URL(string: row.url), self.policy.permits(url) else { return }
+            self.web?.load(URLRequest(url: url))
+        })]
+        if !row.text.isEmpty {
+            choices.append(("Read offline", { [weak self] in
+                let reader = UIViewController(); reader.view.backgroundColor = .systemBackground
+                let text = UITextView(); text.isEditable = false; text.text = row.text
+                text.font = .preferredFont(forTextStyle: .body); text.adjustsFontForContentSizeCategory = true
+                reader.view = text; reader.title = "Offline text"
+                let nav = UINavigationController(rootViewController: reader)
+                reader.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in nav.dismiss(animated: true) })
+                self?.present(nav, animated: true)
+            }))
+            if features?.files == true { choices.append(("Export text", { [weak self] in self?.exportText(row.text) })) }
+        }
+        choices.append(("Delete", { [weak self] in var updated = records; updated.remove(at: index); self?.persist(updated) }))
+        options(row.url, choices)
+    }
+    private func exportText(_ text: String) {
+        if let old = exported { try? FileManager.default.removeItem(at: old.deletingLastPathComponent()) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let file = folder.appendingPathComponent("page.txt")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: file, options: [.atomic, .completeFileProtection])
+            exported = file
+            let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+            picker.delegate = self
+            present(picker, animated: true)
+        } catch { try? FileManager.default.removeItem(at: folder); notice("Export failed") }
+    }
+    private func pushMenu() {
+        let enabled = UserDefaults.standard.bool(forKey: "pushConsent")
+        if !enabled {
+            confirm("Enable owner notifications? Registration sends a device token to Apple.") {
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+                    DispatchQueue.main.async {
+                        if granted { UserDefaults.standard.set(true, forKey: "pushConsent"); UIApplication.shared.registerForRemoteNotifications() }
+                        else { self.notice("Notifications not permitted") }
+                    }
+                }
+            }
+        } else {
+            options("Notifications", [("Copy registration token", { [weak self] in
+                if let token = (UIApplication.shared.delegate as? AppDelegate)?.pushToken {
+                    UIPasteboard.general.string = token
+                    self?.notice("Token copied. Share only with your app administrator.")
+                } else { UIApplication.shared.registerForRemoteNotifications(); self?.notice("Token not yet available. Try again shortly.") }
+            }), ("Disable notifications", {
+                UserDefaults.standard.set(false, forKey: "pushConsent")
+                UIApplication.shared.unregisterForRemoteNotifications()
+                UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+            })])
+        }
+    }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -154,4 +339,13 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         decisionHandler(.deny)
     }
+}
+
+extension WebViewController {
+    private func cleanupExport() {
+        if let file = exported { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        exported = nil
+    }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { cleanupExport() }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cleanupExport() }
 }
