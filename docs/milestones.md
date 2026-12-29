@@ -1,0 +1,35 @@
+# Roadmap
+
+| ID | Milestone | State |
+|---|---|---|
+| M00 | Requirements and licensing | Requirements documented; existing CC0 1.0 retained |
+| M01 | Architecture and schema | Foundation implemented |
+| M02 | Threat model and security requirements | Baseline documented; config controls implemented |
+| M03 | Repository and CI initialization | Local repository and workflow prepared; hosted execution pending |
+| M04 | Windows GUI | Planned |
+| M05 | Project management and database | Planned |
+| M06 | Website verification and compatibility | Planned |
+| M07 | Branding editor and mobile preview | Planned |
+| M08 | Native Android template | Planned |
+| M09 | Android WebView | Planned |
+| M10 | Dependency setup | Planned |
+| M11 | APK/AAB engine | Planned |
+| M12 | Android signing | Planned |
+| M13 | Native iOS template | Planned |
+| M14 | WKWebView | Planned |
+| M15 | macOS build integration | Planned |
+| M16 | iOS signing and archive | Planned |
+| M17 | Navigation/accessibility | Planned |
+| M18 | Notifications/deep links | Planned |
+| M19 | File management/sharing | Planned |
+| M20 | Offline content/bookmarks | Planned |
+| M21 | Mobile hardening | Planned |
+| M22 | Desktop/build security | Planned |
+| M23 | Credential and signing security | Planned |
+| M24 | App Store compliance | Planned |
+| M25 | Google Play compliance | Planned |
+| M26 | Unit/integration tests | Planned |
+| M27 | Security regression | Planned |
+| M28 | Real-device E2E | Planned |
+| M29 | EXE/installer/docs | Planned |
+| M30 | Release 1.0.0 | Planned |

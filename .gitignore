@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.mobileprovision
+*.p8
+.env
+.env.*
+*.sqlite*
