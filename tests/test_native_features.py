@@ -39,6 +39,7 @@ class NativeFeaturesTests(unittest.TestCase):
             self.assertEqual(data.get(NS+"scheme"), "https")
             self.assertEqual(manifest.find(".//service").get(NS+"exported"), "false")
             self.assertIn("firebase-messaging", (android/"app/build.gradle.kts").read_text())
+            self.assertIn("android.useAndroidX=true", (android/"gradle.properties").read_text())
             self.assertEqual(json.loads((android/"app/src/main/assets/project.json").read_text())["features"], features.model_dump())
             ios = export_ios(project, proof, root/"ios")
             ent = plistlib.loads((ios/"App/Capabilities.entitlements").read_bytes())

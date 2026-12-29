@@ -3,12 +3,14 @@ import json
 from dataclasses import replace
 from desktop.core.projects import Branding, MobileFeatures
 import secrets
+import subprocess
+from unittest.mock import patch
 import tempfile
 from pathlib import Path
 from tests.test_android_build import verified
 from engines.android.builder import build_android
 from engines.android.signing import SigningCredentials, create_keystore
-from engines.android.toolchain import AndroidToolchain
+from engines.android.toolchain import AndroidToolchain, run_tool, ToolchainError
 from engines.android.continuity import SigningRegistry
 
 def main():
@@ -32,7 +34,19 @@ def main():
         project=replace(project,branding=Branding(features=MobileFeatures(deep_links=True, files=True,
             firebase_app_id="1:123456789:android:abcdef123456",firebase_sender="123456789",
             firebase_project="synthetic-fixture",firebase_api_key="synthetic-public-key")))
-        debug=build_android(project,proof,tools,root/"debug")
+        # Only the synthetic, unsigned debug compilation can reveal diagnostic output.
+        # Production builds and all signing commands keep their output private.
+        def debug_compile(command, env, *, stage, cwd=None, timeout=900):
+            if stage != "Android debug build":
+                return run_tool(command, env, stage=stage, cwd=cwd, timeout=timeout)
+            result = subprocess.run([str(x) for x in command], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+            if result.returncode:
+                print(result.stdout.decode(errors="replace")[-16000:], flush=True)
+                raise ToolchainError("Synthetic Android debug compilation failed")
+            return result.stdout
+        with patch("engines.android.builder.run_tool", side_effect=debug_compile):
+            debug=build_android(project,proof,tools,root/"debug")
         assert set(debug["files"])=={"app-debug.apk"}
         print("Debug APK verified")
 

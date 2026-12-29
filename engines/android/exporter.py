@@ -62,6 +62,7 @@ android {{
                     ET.SubElement(intent, "category", {attr("name"): "android.intent.category." + category})
                 ET.SubElement(intent, "data", {attr("scheme"): "https", attr("host"): domain})
         if features.firebase_app_id:
+            (root / "gradle.properties").write_text("android.useAndroidX=true\n", encoding="utf-8")
             manifest.getroot().insert(1, ET.Element("uses-permission", {attr("name"): "android.permission.POST_NOTIFICATIONS"}))
             application.set(attr("name"), "studio.web2native.shell.PushApplication")
             for key in ("firebase_messaging_auto_init_enabled", "firebase_analytics_collection_enabled"):
