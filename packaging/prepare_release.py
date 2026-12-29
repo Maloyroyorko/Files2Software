@@ -1,0 +1,73 @@
+"""Attach license notices, create portable ZIP, and create SHA-256 release manifest."""
+from pathlib import Path
+import hashlib
+import importlib.metadata as md
+import json
+import os
+import shutil
+import sys
+import zipfile
+from desktop.version import VERSION
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+APP = DIST / "Web2Native"
+RELEASE = DIST / "release"
+
+def copy_notices():
+    target = APP / "licenses"
+    target.mkdir(exist_ok=True)
+    for name in ("LICENSE", "README.md", "SECURITY.md"):
+        shutil.copy2(ROOT / name, APP / name)
+    shutil.copy2(ROOT / "docs/windows-install.md", APP / "WINDOWS-INSTALL.md")
+    shutil.copy2(ROOT / "docs/third-party.md", target / "THIRD-PARTY.md")
+    components = []
+    for dist in sorted(md.distributions(), key=lambda d: d.metadata.get("Name", "").lower()):
+        name = dist.metadata.get("Name", "")
+        if not name:
+            continue
+        components.append({"name": name, "version": dist.version, "license": dist.metadata.get("License-Expression") or dist.metadata.get("License") or "See upstream license"})
+        for item in dist.files or []:
+            if any(part.lower() in {"licenses", "license", "licences"} or part.lower().startswith(("license.", "copying", "notice.")) for part in item.parts):
+                source = Path(dist.locate_file(item))
+                if source.is_file() and source.stat().st_size < 2_000_000:
+                    safe = "_".join(part for part in item.parts if part not in {".",".."})
+                    destination = target / name.replace("/", "_") / safe
+                    destination.parent.mkdir(exist_ok=True)
+                    shutil.copy2(source, destination)
+    python_license = Path(sys.base_prefix) / "LICENSE.txt"
+    if python_license.is_file():
+        shutil.copy2(python_license, target / "Python-LICENSE.txt")
+    (target / "build-environment-components.json").write_text(json.dumps(components, indent=2), encoding="utf-8")
+
+def portable():
+    RELEASE.mkdir(exist_ok=True)
+    archive = RELEASE / f"Web2Native-Studio-{VERSION}-Portable-x64.zip"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as z:
+        for path in sorted(APP.rglob("*")):
+            if path.is_file():
+                z.write(path, path.relative_to(DIST).as_posix())
+    return archive
+
+def manifest():
+    files = {}
+    for path in sorted(RELEASE.iterdir()):
+        if path.suffix.lower() in {".zip", ".exe"}:
+            with path.open("rb") as stream:
+                files[path.name] = {"sha256": hashlib.file_digest(stream, "sha256").hexdigest(), "bytes": path.stat().st_size}
+    if len(files) != 2 or not any(name.endswith(".exe") for name in files):
+        raise RuntimeError("Both the portable package and installer must exist")
+    (RELEASE / "SHA256SUMS.txt").write_text("".join(f"{v['sha256']}  {n}\n" for n,v in files.items()), encoding="ascii")
+    (RELEASE / "release-manifest.json").write_text(json.dumps({
+        "version":VERSION,"commit":os.environ.get("GITHUB_SHA","local"),
+        "status":"release-candidate","authenticode":"not-signed","files":files,
+        "official_store_approval":False,"physical_device_acceptance":False,
+    },indent=2), encoding="utf-8")
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["prepare"]:
+        copy_notices(); portable()
+    elif sys.argv[1:] == ["manifest"]:
+        manifest()
+    else:
+        raise SystemExit("Choose prepare or manifest")

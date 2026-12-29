@@ -8,6 +8,8 @@ struct MobileFeatures: Decodable {
     let files: Bool
     let offline: Bool
     let ios_push: Bool
+    let privacy_url: String?
+    let deletion_url: String?
 }
 
 struct AppConfiguration: Decodable {
@@ -74,6 +76,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         overrideUserInterfaceStyle = config.dark ? .dark : .light
 
         let settings = WKWebViewConfiguration()
+        settings.preferences.isFraudulentWebsiteWarningEnabled = true
         settings.websiteDataStore = .default()
         settings.preferences.javaScriptCanOpenWindowsAutomatically = false
         settings.defaultWebpagePreferences.allowsContentJavaScript = true
@@ -188,6 +191,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
     @objc private func nativeMenu() {
         var choices: [(String, () -> Void)] = []
+        for (label, raw) in [("Privacy policy", features?.privacy_url), ("Account deletion", features?.deletion_url)] {
+            if let raw = raw, let url = URL(string: raw), policy.permits(url) {
+                choices.append((label, { [weak self] in self?.web?.load(URLRequest(url: url)) }))
+            }
+        }
+        choices.append(("Clear local browsing data", { [weak self] in self?.clearLocalData() }))
         if features?.sharing == true { choices.append(("Share page link", { [weak self] in
             guard let self = self, let url = self.safePage() else { return }
             let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
@@ -205,6 +214,22 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         })) }
         if features?.ios_push == true { choices.append(("Notifications", { [weak self] in self?.pushMenu() })) }
         options("Native tools", choices)
+    }
+    private func clearLocalData() {
+        confirm("Remove cookies, local browsing history, web storage and saved pages? You may be signed out. This does not delete your online account or exported files.") { [weak self] in
+            guard let self = self else { return }
+            self.web?.stopLoading()
+            self.persist([])
+            self.cleanupExport()
+            let store = WKWebsiteDataStore.default()
+            store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {
+                DispatchQueue.main.async {
+                    // Recreate the controller to discard the back/forward list and old web view.
+                    guard let window = self.view.window else { return }
+                    window.rootViewController = WebViewController()
+                }
+            }
+        }
     }
     private func capture(_ callback: @escaping (String) -> Void) {
         guard safePage() != nil, let page = web?.url else { return }
@@ -309,12 +334,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         } else {
             options("Notifications", [("Copy registration token", { [weak self] in
                 if let token = (UIApplication.shared.delegate as? AppDelegate)?.pushToken {
-                    UIPasteboard.general.string = token
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": token]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                     self?.notice("Token copied. Share only with your app administrator.")
                 } else { UIApplication.shared.registerForRemoteNotifications(); self?.notice("Token not yet available. Try again shortly.") }
             }), ("Disable notifications", {
                 UserDefaults.standard.set(false, forKey: "pushConsent")
                 UIApplication.shared.unregisterForRemoteNotifications()
+                (UIApplication.shared.delegate as? AppDelegate)?.pushToken = nil
+                UNUserNotificationCenter.current().removeAllDeliveredNotifications()
                 UNUserNotificationCenter.current().removeAllDeliveredNotifications()
             })])
         }

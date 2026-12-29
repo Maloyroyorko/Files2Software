@@ -6,7 +6,7 @@ import shutil
 import tempfile
 from engines.android.exporter import export_android
 from engines.android.signing import fingerprint, sign_apk, sign_bundle, verify_apk
-from engines.android.toolchain import run_tool, ToolchainError
+from engines.android.toolchain import run_tool, ToolchainError, build_environment
 
 def checksum(path):
     with path.open("rb") as source:
@@ -20,6 +20,7 @@ def build_android(project, ownership, tools, destination: Path, *, signing=None,
     if signing is not None and continuity is None:
         raise ValueError("Release signing requires a local signing identity registry")
     tools.validate()
+    build_env=build_environment(tools)
     destination.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as work:
         work=Path(work)
@@ -27,25 +28,24 @@ def build_android(project, ownership, tools, destination: Path, *, signing=None,
         outputs=work/"outputs"; outputs.mkdir()
         fp=None
         if signing is None:
-            run_tool([tools.gradle,"--no-daemon","assembleDebug"],tools.env,stage="Android debug build",cwd=root)
+            run_tool([tools.gradle,"--no-daemon","assembleDebug"],build_env,stage="Android debug build",cwd=root)
             source=root/"app/build/outputs/apk/debug/app-debug.apk"
             result=outputs/"app-debug.apk"; shutil.copyfile(source,result)
             fp=verify_apk(tools,result)
             mode="debug"
         else:
             fp=fingerprint(tools,signing)
-            previous=continuity.get(project.config.android_package)
-            if previous is not None and previous!=fp:
-                raise ValueError("Signing identity differs from recorded package certificate")
-            run_tool([tools.gradle,"--no-daemon","assembleRelease","bundleRelease"],tools.env,stage="Android release compilation",cwd=root)
+            continuity.check(project.config.android_package,fp,project.config.build_number)
+            run_tool([tools.gradle,"--no-daemon","assembleRelease","bundleRelease"],build_env,stage="Android release compilation",cwd=root)
             apk=root/"app/build/outputs/apk/release/app-release-unsigned.apk"
             bundle=root/"app/build/outputs/bundle/release/app-release.aab"
             sign_apk(tools,signing,apk,outputs/"app-release.apk",fp)
             sign_bundle(tools,signing,bundle,outputs/"app-release.aab",fp)
-            continuity.claim(project.config.android_package,fp)
+            continuity.claim(project.config.android_package,fp,project.config.build_number)
             mode="release"
         files=sorted(p for p in outputs.iterdir() if p.is_file())
-        report={"mode":mode,"package":project.config.android_package,"version":project.config.version_name,
+        from desktop.core.compliance import project_digest
+        report={"project_sha256":project_digest(project),"mode":mode,"package":project.config.android_package,"version":project.config.version_name,
                 "build":project.config.build_number,"certificate_sha256":fp,
                 "files":{p.name:checksum(p) for p in files},"store_approval":False}
         (outputs/"build-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")

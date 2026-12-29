@@ -43,7 +43,7 @@ def _mac_required():
         raise IOSBuildError("A Mac with Xcode 26+ is required. Export the iOS source and handoff to your trusted Mac.")
 
 def _invoke(args,stage,*,timeout=1200,diagnostics=False):
-    env={k:v for k,v in os.environ.items() if not k.startswith("DYLD_") and k not in {"XCODE_XCCONFIG_FILE"}}
+    env={k:v for k,v in os.environ.items() if not k.startswith(("DYLD_", "LD_")) and k not in {"XCODE_XCCONFIG_FILE", "TOOLCHAINS"}}
     try:
         result=subprocess.run([str(v) for v in args],env=env,stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,stderr=subprocess.PIPE,shell=False,timeout=timeout,check=False)
@@ -63,7 +63,8 @@ def check_xcode():
     if not match or int(match.group(1))<26:
         raise IOSBuildError("Select Xcode 26 or later")
     sdk,_=_invoke(["/usr/bin/xcodebuild","-showsdks"],"Xcode SDK discovery",timeout=60)
-    if "iphoneos" not in sdk.decode(errors="replace") or "iphonesimulator" not in sdk.decode(errors="replace"):
+    sdks=sdk.decode(errors="replace")
+    if not re.search(r"iphoneos(?:2[6-9]|[3-9][0-9])(?:\.\d+)*\b",sdks) or not re.search(r"iphonesimulator(?:2[6-9]|[3-9][0-9])(?:\.\d+)*\b",sdks):
         raise IOSBuildError("Install the iOS device and simulator SDKs in Xcode")
     return version.strip()
 
@@ -197,7 +198,8 @@ def build_ios(project,ownership,destination,*,signing=None):
             _validate_app(expanded/"Payload"/app_name,project,"iPhoneOS",signing.team_id,distribution=True)
             shutil.copyfile(ipa,output/"app-release.ipa")
             mode="app-store-distribution"
-        report={"mode":mode,"xcode":xcode,"bundle":project.config.ios_bundle,
+        from desktop.core.compliance import project_digest
+        report={"project_sha256":project_digest(project),"mode":mode,"xcode":xcode,"bundle":project.config.ios_bundle,
             "version":project.config.version_name,"build":project.config.build_number,
             "team_id":signing.team_id if signing else None,"store_approval":False,
             "files":{p.name:{"kind":"directory-tree" if p.is_dir() else "file",

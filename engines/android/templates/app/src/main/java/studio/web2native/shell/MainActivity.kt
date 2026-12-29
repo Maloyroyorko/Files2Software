@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private var failed = false
     private lateinit var features: JSONObject
     private var chooser: ValueCallback<Array<Uri>>? = null
+    private var chooserPage: String? = null
+    private var chooserTypes: Set<String> = emptySet()
     private var pendingBytes: ByteArray? = null
     private var downloading = false
     private val saved by lazy { getSharedPreferences("native_library", MODE_PRIVATE) }
@@ -73,6 +75,11 @@ class MainActivity : Activity() {
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
+            @Suppress("DEPRECATION")
+            allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            allowUniversalAccessFromFileURLs = false
+            saveFormData = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
@@ -90,6 +97,9 @@ class MainActivity : Activity() {
                 if (policy.permits(request.url.toString())) return null
                 return WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(byteArrayOf()))
             }
+            override fun onSafeBrowsingHit(view: WebView, request: WebResourceRequest, threatType: Int, callback: SafeBrowsingResponse) {
+                if (android.os.Build.VERSION.SDK_INT >= 27) callback.backToSafety(true)
+            }
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
                 handler.cancel()
                 failed = true
@@ -99,7 +109,8 @@ class MainActivity : Activity() {
                 if (request.isForMainFrame) { failed = true; status.text = "Page unavailable. Check connection and retry." }
             }
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                if (!policy.permits(url)) { view.stopLoading(); status.text = "Navigation blocked" }
+                chooser?.onReceiveValue(null); chooser = null; chooserPage = null; chooserTypes = emptySet()
+                if (!policy.permits(url)) { failed = true; view.stopLoading(); status.text = "Navigation blocked" }
                 else { failed = false; status.text = "Loading…" }
             }
             override fun onPageFinished(view: WebView, url: String) {
@@ -108,6 +119,7 @@ class MainActivity : Activity() {
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+            override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback) { callback.invoke(origin, false, false) }
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 if (!enabled("files") || view.url?.let(policy::permits) != true || params.isCaptureEnabled ||
                     params.mode != FileChooserParams.MODE_OPEN) { callback.onReceiveValue(null); return true }
@@ -117,6 +129,7 @@ class MainActivity : Activity() {
                 val allowed = arrayOf("application/pdf", "image/png", "image/jpeg", "text/plain")
                     .filter { mime -> requested.isEmpty() || requested.any { it == "*/*" || it == mime || it == "image/*" && mime.startsWith("image/") } }
                 if (allowed.isEmpty()) { chooser = null; callback.onReceiveValue(null); return true }
+                chooserPage = view.url; chooserTypes = allowed.toSet()
                 try {
                     startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
@@ -177,6 +190,11 @@ class MainActivity : Activity() {
     private fun records() = try { JSONArray(saved.getString("records", "[]")) } catch (_: Exception) { JSONArray() }
     private fun nativeMenu() {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
+        for ((key, title) in listOf("privacy_url" to "Privacy policy", "deletion_url" to "Account deletion")) {
+            val url = features.optString(key)
+            if (policy.permits(url)) actions.add(title to { web.loadUrl(url) })
+        }
+        actions.add("Clear local browsing data" to { confirmClear() })
         if (enabled("sharing")) actions.add("Share page link" to { safePage()?.let {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, it) }, "Share link"))
         } ?: Unit })
@@ -189,6 +207,22 @@ class MainActivity : Activity() {
         if (features.optString("firebase_app_id").isNotEmpty()) actions.add("Notifications" to { MobilePush.menu(this) })
         if (actions.isEmpty()) { Toast.makeText(this, "No additional features enabled", Toast.LENGTH_SHORT).show(); return }
         AlertDialog.Builder(this).setTitle("Native tools").setItems(actions.map { it.first }.toTypedArray()) { _, n -> actions[n].second() }.show()
+    }
+    private fun confirmClear() {
+        AlertDialog.Builder(this).setTitle("Clear local browsing data?")
+            .setMessage("Remove cookies, saved pages, web storage and local browsing history. You may be signed out. This does not delete an online account or previously exported files.")
+            .setNegativeButton("Cancel", null).setPositiveButton("Clear") { _, _ ->
+                web.stopLoading()
+                chooser?.onReceiveValue(null); chooser = null; chooserPage = null; chooserTypes = emptySet()
+                pendingBytes = null
+                saved.edit().clear().apply()
+                WebStorage.getInstance().deleteAllData()
+                web.clearCache(true); web.clearHistory(); web.clearFormData()
+                CookieManager.getInstance().removeAllCookies {
+                    CookieManager.getInstance().flush()
+                    if (!isDestroyed && !isFinishing) web.loadUrl(initialUrl)
+                }
+            }.show()
     }
     private fun capture(callback: (String) -> Unit) {
         safePage() ?: return
@@ -290,9 +324,11 @@ class MainActivity : Activity() {
         val uri = data?.data?.takeIf { resultCode == RESULT_OK && it.scheme == "content" }
         if (requestCode == 71) {
             val callback = chooser; chooser = null
+            val sourcePage = chooserPage; chooserPage = null
+            val allowedTypes = chooserTypes; chooserTypes = emptySet()
             val valid = try {
-                uri != null && web.url?.let(policy::permits) == true &&
-                    contentResolver.getType(uri) in setOf("application/pdf", "text/plain", "image/jpeg", "image/png") &&
+                uri != null && sourcePage != null && web.url == sourcePage && web.url?.let(policy::permits) == true &&
+                    contentResolver.getType(uri) in allowedTypes &&
                     contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
                         it.moveToFirst() && !it.isNull(0) && it.getLong(0) in 0..10485760L
                     } == true

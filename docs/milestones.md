@@ -23,13 +23,13 @@
 | M18 | Notifications/deep links | Implemented opt-in FCM/APNs and verified link routing; provider setup and device delivery testing pending |
 | M19 | File management/sharing | Implemented native link sharing, document selection/export and bounded public downloads; device tests pending |
 | M20 | Offline content/bookmarks | Implemented explicit bounded text snapshots and bookmarks; device tests pending |
-| M21 | Mobile hardening | Planned |
-| M22 | Desktop/build security | Planned |
-| M23 | Credential and signing security | Planned |
-| M24 | App Store compliance | Planned |
-| M25 | Google Play compliance | Planned |
-| M26 | Unit/integration tests | Planned |
-| M27 | Security regression | Planned |
-| M28 | Real-device E2E | Planned |
-| M29 | EXE/installer/docs | Planned |
-| M30 | Release 1.0.0 | Planned |
+| M21 | Mobile hardening | Implemented mobile access restrictions, file-selection binding, native privacy controls and backup restrictions; device validation pending |
+| M22 | Desktop/build security | Implemented build environment isolation and override filtering; dependency audit and trusted tool installation remain owner responsibilities |
+| M23 | Credential and signing security | Implemented signing build-number continuity and credential handling improvements; owner credentials required for Apple signing |
+| M24 | App Store compliance | Implemented privacy manifest, native privacy links and Apple preflight; per-app review pending |
+| M25 | Google Play compliance | Implemented API 36 preflight, native privacy/deletion links, and Play checklist; per-app review pending |
+| M26 | Unit/integration tests | Implemented release-candidate regression tests and cross-platform build workflow; see CI |
+| M27 | Security regression | Implemented defensive regression tests, fail-closed release checks; no independent penetration-test certification |
+| M28 | Real-device E2E | Acceptance matrix and artifact-bound evidence helper implemented; physical-device execution blocked pending owner devices and signed test artifacts |
+| M29 | EXE/installer/docs | Portable Windows EXE and per-user installer pipeline implemented; hosted packaging and install smoke validation required |
+| M30 | Release 1.0.0 | 1.0.0-rc.1 candidate prepared; stable publication gated on physical-device, license and owner approval |

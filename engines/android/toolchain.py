@@ -29,10 +29,26 @@ def trusted_path(path):
 def clean_env(jdk, sdk):
     env = dict(os.environ)
     for key in list(env):
-        if key.upper() in {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS", "JAVA_OPTS", "W2N_STORE_PASSWORD", "W2N_KEY_PASSWORD"}:
+        if key.upper() in {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS", "JAVA_OPTS",
+                           "W2N_STORE_PASSWORD", "W2N_KEY_PASSWORD", "CLASSPATH", "GRADLE_USER_HOME",
+                           "GRADLE_RO_DEP_CACHE", "ANDROID_USER_HOME", "ANDROID_PREFS_ROOT"} or key.upper().startswith("ORG_GRADLE_PROJECT_"):
             env.pop(key, None)
     env.update(JAVA_HOME=str(jdk), ANDROID_HOME=str(sdk), ANDROID_SDK_ROOT=str(sdk))
     env["PATH"] = str(jdk / "bin") + os.pathsep + env.get("PATH", "")
+    return env
+
+def build_environment(tools):
+    """A dedicated owner-local Gradle cache, isolated from global Gradle startup scripts."""
+    home = Path.home() / ".web2native-gradle"
+    if home.is_symlink():
+        raise ToolchainError("Dedicated Gradle home must not be a symbolic link")
+    home.mkdir(mode=0o700, exist_ok=True)
+    for name in ("init.gradle", "init.gradle.kts", "init.d", "gradle.properties"):
+        candidate = home / name
+        if candidate.exists() or candidate.is_symlink():
+            raise ToolchainError("Dedicated Gradle cache contains unexpected startup configuration")
+    env = tools.env
+    env["GRADLE_USER_HOME"] = str(home.resolve())
     return env
 
 def run_tool(command, env, *, stage, cwd=None, timeout=900):

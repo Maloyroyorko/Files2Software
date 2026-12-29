@@ -12,6 +12,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         return true
     }
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        guard UserDefaults.standard.bool(forKey: "pushConsent") else { pushToken = nil; return }
         pushToken = deviceToken.map { String(format: "%02x", $0) }.joined()
     }
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) { pushToken = nil }

@@ -85,7 +85,8 @@ class AndroidBuildDialog(QDialog):
 
     def guarded(self,operation):
         try: operation()
-        except (ValueError,RuntimeError,OSError) as exc: self.status.setText(str(exc))
+        except (ValueError,RuntimeError,OSError) as exc:
+            self.clear_passwords(); self.status.setText(str(exc))
 
     def start(self,operation):
         if self.running:return

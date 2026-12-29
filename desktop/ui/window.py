@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
     QFileDialog, QMessageBox, QColorDialog, QPlainTextEdit, QGroupBox, QScrollArea, QDialog, QDialogButtonBox)
 from pydantic import ValidationError
 from desktop.core.config import ProjectConfig
+from desktop.version import VERSION
 from desktop.core.projects import ProjectStore, Branding, MobileFeatures
 from desktop.core.assets import normalize_icon, MAX_IMAGE_BYTES
 from desktop.core.ownership import OwnershipSession, PATH
@@ -37,7 +38,7 @@ class Window(QMainWindow):
         self.proof = None
         self.icon_bytes = None
         self.mobile_features = MobileFeatures()
-        self.setWindowTitle("Web2Native Studio | Files2Software")
+        self.setWindowTitle(f"Web2Native Studio {VERSION} | Files2Software")
         self.resize(1180, 780)
         root = QWidget()
         layout = QHBoxLayout(root)
@@ -96,6 +97,7 @@ class Window(QMainWindow):
         self.android_button.clicked.connect(self.android_manager); content.addWidget(self.android_button)
         self.ios_button = QPushButton("iOS build & signing manager")
         self.ios_button.clicked.connect(self.ios_manager); content.addWidget(self.ios_button)
+        compliance = QPushButton("Export store-readiness report"); compliance.clicked.connect(self.compliance_report); content.addWidget(compliance)
         self.notice = QLabel("Verify your domains before exporting or building. Store review is separate.")
         self.notice.setTextFormat(Qt.TextFormat.PlainText); self.notice.setWordWrap(True); content.addWidget(self.notice)
         content.addStretch()
@@ -166,7 +168,8 @@ class Window(QMainWindow):
             widget = QCheckBox(); widget.setChecked(getattr(self.mobile_features, key))
             form.addRow(label, widget); fields[key] = widget
         for key, label in [("firebase_app_id", "Firebase Android app ID"), ("firebase_project", "Firebase project ID"),
-                           ("firebase_sender", "Firebase sender ID"), ("firebase_api_key", "Firebase public API key")]:
+                           ("firebase_sender", "Firebase sender ID"), ("firebase_api_key", "Firebase public API key"),
+                           ("privacy_url", "Privacy policy HTTPS URL"), ("deletion_url", "Account deletion HTTPS URL")]:
             widget = QLineEdit(getattr(self.mobile_features, key)); form.addRow(label, widget); fields[key] = widget
         notice = QLabel("Leave all Firebase fields blank to disable Android push. Never enter server keys or APNs private keys. Links require hosting association files.")
         notice.setWordWrap(True); form.addRow(notice)
@@ -300,6 +303,18 @@ class Window(QMainWindow):
             self.export_button.setEnabled(False); self.message(message); return
         self.guarded(lambda: self.export_button.setEnabled(session.permits(self.config())))
         self.message("Domain control verified for this configuration. Store review is separate.")
+
+    def compliance_report(self):
+        def run():
+            from desktop.core.compliance import write_report
+            from desktop.core.projects import Project
+            path, _ = QFileDialog.getSaveFileName(self, "Export store-readiness report", "store-readiness.json", "JSON (*.json)")
+            if not path:
+                return
+            project = Project("report", 1, self.config(), self.branding(), self.icon_bytes)
+            write_report(project, self.proof, Path(path))
+            self.message("Store preflight saved. Owner review and platform approval are still required.")
+        self.guarded(run)
 
     def ios_manager(self):
         def run():

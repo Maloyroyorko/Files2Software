@@ -11,13 +11,13 @@
  A00000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = A0000000000000000000000B; buildPhases = (A0000000000000000000000C,A0000000000000000000000D,A0000000000000000000000E); buildRules = (); dependencies = (); name = Web2Native; productName = Web2Native; productReference = A0000000000000000000000A; productType = "com.apple.product-type.application"; };
  A00000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SWIFT_VERSION = 5.0;}; name = Debug; };
  A00000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SWIFT_VERSION = 5.0;}; name = Release; };
- A00000000000000000000008 = {isa = PBXGroup; path = App; sourceTree = "<group>"; children = (A0000000000000000000000F,A00000000000000000000010,A00000000000000000000011,A00000000000000000000012,A00000000000000000000013,A00000000000000000000014); };
+ A00000000000000000000008 = {isa = PBXGroup; path = App; sourceTree = "<group>"; children = (A0000000000000000000000F,A00000000000000000000010,A00000000000000000000011,A00000000000000000000012,A00000000000000000000013,A00000000000000000000014,A0000000000000000000001C); };
  A00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
  A0000000000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Web2Native.app; sourceTree = BUILT_PRODUCTS_DIR; };
  A0000000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000015,A00000000000000000000016); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
  A0000000000000000000000C = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000017,A00000000000000000000018,A00000000000000000000019); runOnlyForDeploymentPostprocessing = 0; };
  A0000000000000000000000D = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
- A0000000000000000000000E = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A0000000000000000000001A,A0000000000000000000001B); runOnlyForDeploymentPostprocessing = 0; };
+ A0000000000000000000000E = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A0000000000000000000001A,A0000000000000000000001B,A0000000000000000000001D); runOnlyForDeploymentPostprocessing = 0; };
  A0000000000000000000000F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
  A00000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewController.swift; sourceTree = "<group>"; };
  A00000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationPolicy.swift; sourceTree = "<group>"; };
@@ -31,6 +31,8 @@
  A00000000000000000000019 = {isa = PBXBuildFile; fileRef = A00000000000000000000011; };
  A0000000000000000000001A = {isa = PBXBuildFile; fileRef = A00000000000000000000013; };
  A0000000000000000000001B = {isa = PBXBuildFile; fileRef = A00000000000000000000014; };
+ A0000000000000000000001C = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+ A0000000000000000000001D = {isa = PBXBuildFile; fileRef = A0000000000000000000001C; };
  };
  rootObject = A00000000000000000000001;
 }

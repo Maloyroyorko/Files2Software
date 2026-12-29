@@ -17,6 +17,8 @@ class SigningCredentials:
     store_type: str = "PKCS12"
 
     def __post_init__(self):
+        if self.keystore.expanduser().is_symlink():
+            raise ValueError("Select a regular keystore file, not a symbolic link")
         object.__setattr__(self,"keystore",trusted_path(self.keystore))
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}",self.alias):
             raise ValueError("Use a key alias of 1–64 letters, digits, periods, hyphens or underscores")

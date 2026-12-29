@@ -4,7 +4,7 @@ from pathlib import Path
 import sqlite3
 import uuid
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from desktop.core.config import ProjectConfig
+from desktop.core.config import ProjectConfig, validate_url
 
 class MobileFeatures(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -13,6 +13,13 @@ class MobileFeatures(BaseModel):
     files: bool = False
     offline: bool = True
     ios_push: bool = False
+    privacy_url: str = Field(default="", max_length=2048)
+    deletion_url: str = Field(default="", max_length=2048)
+
+    @field_validator("privacy_url", "deletion_url")
+    @classmethod
+    def safe_policy_url(cls, value):
+        return validate_url(value) if value else value
     firebase_app_id: str = Field(default="", max_length=160, pattern=r"^(?:1:[0-9]+:android:[a-fA-F0-9]+)?$")
     firebase_project: str = Field(default="", max_length=64, pattern=r"^(?:[a-z][a-z0-9-]+)?$")
     firebase_sender: str = Field(default="", max_length=32, pattern=r"^[0-9]*$")

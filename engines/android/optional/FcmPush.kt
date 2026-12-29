@@ -39,8 +39,13 @@ internal object MobilePush {
                         }.show()
                 } else if (i == 0) {
                     FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                        if (!prefs(activity).getBoolean("enabled", false) || activity.isDestroyed) return@addOnSuccessListener
                         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Registration token", token))
+                        val clip = ClipData.newPlainText("Registration token", token)
+                        if (Build.VERSION.SDK_INT >= 24) {
+                            clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+                        }
+                        clipboard.setPrimaryClip(clip)
                         Toast.makeText(activity, "Token copied. Share only with your app administrator.", Toast.LENGTH_LONG).show()
                     }.addOnFailureListener { Toast.makeText(activity, "Token unavailable", Toast.LENGTH_SHORT).show() }
                 } else {
