@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import sys
+import re
 import zipfile
 from desktop.version import VERSION
 
@@ -38,7 +39,23 @@ def copy_notices():
     python_license = Path(sys.base_prefix) / "LICENSE.txt"
     if python_license.is_file():
         shutil.copy2(python_license, target / "Python-LICENSE.txt")
+    for component in components:
+        folder = target / component["name"].replace("/", "_")
+        component["notice_files"] = [p.relative_to(APP).as_posix() for p in sorted(folder.glob("*")) if p.is_file()]
     (target / "build-environment-components.json").write_text(json.dumps(components, indent=2), encoding="utf-8")
+    (target / "license-review.json").write_text(json.dumps({
+        "scope":"actual Windows build environment; may contain build-only components",
+        "python_version":sys.version.split()[0],
+        "missing_distribution_notices":[c["name"] for c in components if not c["notice_files"]],
+        "owner_review_required":True,
+        "review_state":"inventory-generated-not-legal-clearance"
+    }, indent=2), encoding="utf-8")
+    entries={}
+    for file in sorted(APP.rglob("*")):
+        if file.is_file():
+            with file.open("rb") as stream:
+                entries[file.relative_to(APP).as_posix()]={"sha256":hashlib.file_digest(stream,"sha256").hexdigest(),"bytes":file.stat().st_size}
+    (target/"bundle-files.json").write_text(json.dumps(entries, indent=2), encoding="utf-8")
 
 def portable():
     RELEASE.mkdir(exist_ok=True)
@@ -58,9 +75,13 @@ def manifest():
     if len(files) != 2 or not any(name.endswith(".exe") for name in files):
         raise RuntimeError("Both the portable package and installer must exist")
     (RELEASE / "SHA256SUMS.txt").write_text("".join(f"{v['sha256']}  {n}\n" for n,v in files.items()), encoding="ascii")
+    status=os.environ.get("W2N_AUTHENTICODE","not-signed")
+    signer=os.environ.get("W2N_SIGNER_THUMBPRINT","")
+    if status not in {"not-signed","owner-signed-verified"} or (status=="owner-signed-verified" and not re.fullmatch("[A-F0-9]{40}",signer)) or (status=="not-signed" and signer):
+        raise RuntimeError("Invalid signing report")
     (RELEASE / "release-manifest.json").write_text(json.dumps({
         "version":VERSION,"commit":os.environ.get("GITHUB_SHA","local"),
-        "status":"release-candidate","authenticode":"not-signed","files":files,
+        "status":"release-candidate","authenticode":status,"signer_thumbprint":signer or None,"files":files,
         "official_store_approval":False,"physical_device_acceptance":False,
     },indent=2), encoding="utf-8")
 

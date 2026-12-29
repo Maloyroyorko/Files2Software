@@ -6,7 +6,7 @@ Designed by **Maloy Roy Orko | Web Security Insights**
 https://www.websecurityinsights.my.id/
 
 ## Status
-**1.0.0-rc.1 — release candidate.** Native security hardening, store-readiness reports, test and Windows packaging workflows. Stable acceptance requires real-device and owner release evidence.
+**1.0.0-rc.2 — release candidate.** Native security hardening, store-readiness reports, test and Windows packaging workflows. Stable acceptance requires real-device and owner release evidence.
 PySide6 desktop editor, SQLite project storage, HTTPS domain-control challenge,
 offline branding preview and owner-gated Android/Kotlin source export.
 The Android Build & Signing Manager generates debug APKs and owner-signed release APK/AAB pairs using a configured toolchain. The iOS Build & Signing Manager exports a native Xcode project and a non-secret handoff; a trusted Mac with Xcode 26+ builds an unsigned simulator app or owner-signed archive and IPA. Windows EXE packaging builds a portable application directory and per-user installer in GitHub Actions. These are unsigned release-candidate packages, not a stable release.
@@ -60,3 +60,6 @@ See [M21–M30 security and release scope](docs/m21-m30.md), [physical-device ma
 The repository already contains the CC0 1.0 Universal dedication; see LICENSE. Third-party dependencies retain their own licenses.
 
 Repository: https://github.com/Maloyroyorko/Files2Software
+
+### Remaining distribution acceptance
+See [owner signing, device verification and release gates](docs/remaining-release.md). Hosted CI virtual-device smoke tests are not physical-device or store approval.

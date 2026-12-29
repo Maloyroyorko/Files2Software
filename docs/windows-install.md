@@ -1,13 +1,13 @@
 # Windows package and installation
 
-Version 1.0.0-rc.1 | Maloy Roy Orko – Web Security Insights.
+Version 1.0.0-rc.2 | Maloy Roy Orko – Web Security Insights.
 
 Download the **windows-release-candidate** artifact from a successful GitHub Actions run. It contains the portable ZIP, setup EXE, SHA256SUMS.txt and release-manifest.json.
 Verify checksums against the manifest via PowerShell:
 
 ```powershell
-Get-FileHash .\Web2Native-Studio-1.0.0-rc.1-Setup-x64.exe -Algorithm SHA256
-Get-FileHash .\Web2Native-Studio-1.0.0-rc.1-Portable-x64.zip -Algorithm SHA256
+Get-FileHash .\Web2Native-Studio-1.0.0-rc.2-Setup-x64.exe -Algorithm SHA256
+Get-FileHash .\Web2Native-Studio-1.0.0-rc.2-Portable-x64.zip -Algorithm SHA256
 ```
 
 Use the verified setup EXE for a per-user installation (no admin required), or extract the entire portable ZIP and run Web2Native/Web2Native.exe. Do not move the EXE out of its folder. This candidate is not Authenticode-signed; verify its origin and hash, and do not bypass operating-system security warnings. Uninstall via Windows Apps or the included uninstaller; local projects remain in user application data.

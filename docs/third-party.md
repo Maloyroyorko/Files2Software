@@ -14,3 +14,6 @@ The Windows candidate bundles dynamically loaded Qt/PySide6 and Shiboken librari
 - Optional Firebase messaging: https://github.com/firebase/firebase-android-sdk (generated Android project; not Windows runtime)
 
 This is a release-candidate inventory, not a completed legal compliance audit. Before public stable binary distribution review exact bundled binaries, corresponding-source obligations and license notices, including transitive tooling and generated-app dependencies. Do not represent the entire distribution as CC0.
+
+## RC2 package evidence
+The package includes a SHA-256 index of each bundled file and a license-review inventory with detected distribution notice files and missing-notice entries. CI validates the actual portable ZIP against this index and runs pip check. This assists item-level review but does not by itself resolve corresponding-source or other redistribution duties. In particular, review the exact Qt module and third-party licenses (https://doc.qt.io/qtforpython-6/licenses.html) and ensure any required corresponding source is available to recipients under the applicable terms.

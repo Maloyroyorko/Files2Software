@@ -5,7 +5,7 @@
 | M00 | Requirements and licensing | Requirements documented; existing CC0 1.0 retained |
 | M01 | Architecture and schema | Foundation implemented |
 | M02 | Threat model and security requirements | Baseline documented; config controls implemented |
-| M03 | Repository and CI initialization | Local repository and workflow prepared; hosted execution pending |
+| M03 | Repository and CI initialization | Local repository and workflow prepared; hosted CI executed; see Actions |
 | M04 | Windows GUI | Implemented; Windows and Ubuntu offscreen CI tests passed |
 | M05 | Project management and database | Implemented; local CRUD and conflict tests passed |
 | M06 | Website verification and compatibility | Implemented HTTPS domain-control and URL preflight; synthetic tests passed; live site proof and rendering checks pending |
@@ -30,6 +30,6 @@
 | M25 | Google Play compliance | Implemented API 36 preflight, native privacy/deletion links, and Play checklist; per-app review pending |
 | M26 | Unit/integration tests | Implemented release-candidate regression tests and cross-platform build workflow; see CI |
 | M27 | Security regression | Implemented defensive regression tests, fail-closed release checks; no independent penetration-test certification |
-| M28 | Real-device E2E | Acceptance matrix and artifact-bound evidence helper implemented; physical-device execution blocked pending owner devices and signed test artifacts |
-| M29 | EXE/installer/docs | Portable Windows EXE and per-user installer pipeline implemented; hosted packaging and install smoke validation required |
-| M30 | Release 1.0.0 | 1.0.0-rc.1 candidate prepared; stable publication gated on physical-device, license and owner approval |
+| M28 | Real-device E2E | Acceptance matrix, artifact-bound evidence helper and CI virtual-device launch smoke implemented; actual physical-device execution blocked pending owner devices and signed test artifacts |
+| M29 | EXE/installer/docs | Portable Windows EXE and per-user installer, hosted install smoke passed for RC1; RC2 adds package inventory verification and optional owner signing |
+| M30 | Release 1.0.0 | 1.0.0-rc.2 candidate prepared; draft prerelease gated by CI, stable publication gated on physical-device, license and owner approval |

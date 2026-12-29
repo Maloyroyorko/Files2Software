@@ -3,6 +3,7 @@ from pathlib import Path
 from dataclasses import replace
 from desktop.core.projects import Branding, MobileFeatures
 import tempfile
+import os
 from tests.test_ios import verified
 from engines.ios.builder import build_ios,_invoke,_validate_app
 from engines.ios.exporter import export_ios
@@ -16,6 +17,9 @@ def main():
         assert "Web2Native.app" in report["files"]
         assert (root/"simulator/Web2Native.app/PrivacyInfo.xcprivacy").is_file()
         print("iOS simulator fixture compiled and identity verified",flush=True)
+        if os.environ.get("W2N_CI_SIMULATOR") == "1":
+            from tests.mobile_runtime import ios_smoke
+            ios_smoke(root/"simulator/Web2Native.app")
         project,proof=verified()
         project=replace(project,branding=Branding(features=MobileFeatures(deep_links=True, files=True, ios_push=True)))
         source=export_ios(project,proof,root/"source")

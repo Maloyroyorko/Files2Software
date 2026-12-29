@@ -1,5 +1,6 @@
 """End-to-end build of an ephemeral synthetic fixture; never publish its key or artifacts."""
 import json
+import os
 from dataclasses import replace
 from desktop.core.projects import Branding, MobileFeatures
 import secrets
@@ -29,6 +30,9 @@ def main():
         assert set(report["files"])=={"app-release.apk","app-release.aab"}
         assert registry.get(project.config.android_package)==expected
         print(json.dumps({"release_fixture": "APK and AAB signed and verified", "files":list(report["files"])}))
+        if os.environ.get("W2N_CI_EMULATOR") == "1":
+            from tests.mobile_runtime import android_smoke
+            android_smoke(root/"release/app-release.apk",tools.sdk,project.config.android_package)
         # Obtain a new synthetic proof before the second build.
         project,proof=verified()
         project=replace(project,branding=Branding(features=MobileFeatures(deep_links=True, files=True,
