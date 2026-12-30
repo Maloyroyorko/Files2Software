@@ -16,21 +16,21 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 
 ## Download
 
-**[Windows WebSetup EXE — RC9 build and download](https://github.com/Maloyroyorko/Files2Software/actions/runs/52740214849)**
+**[Download Windows installers — RC9](https://github.com/Maloyroyorko/Files2Software/actions/runs/52740214849/artifacts/18235419310)**
 
-Open the run's **Artifacts** section after the `windows-package` build succeeds. The WebSetup EXE downloads its matching offline installer from a published GitHub Release; for an unpublished candidate, use the offline Setup EXE instead. [Installer source](windows_packaging/Web2Native-Web.iss) · [Installation manual](docs/windows-install.md)
+The Windows candidate artifact includes the lightweight WebSetup EXE, offline Setup EXE and portable ZIP. The WebSetup EXE downloads its matching offline installer from a published GitHub Release; for an unpublished candidate, use the offline Setup EXE instead. [Installer source](windows_packaging/Web2Native-Web.iss) · [Installation manual](docs/windows-install.md)
 
 | Package | How to obtain it |
 | --- | --- |
 | Lightweight web installer | [GitHub Releases](https://github.com/Maloyroyorko/Files2Software/releases) (available when its matching release is published) |
-| Windows setup EXE | [Download RC7 Windows candidate](https://github.com/Maloyroyorko/Files2Software/actions/runs/52734977531/artifacts/18234621157) |
+| Windows setup EXE | [Download RC9 Windows candidate](https://github.com/Maloyroyorko/Files2Software/actions/runs/52740214849/artifacts/18235419310) |
 | Portable Windows ZIP | Included in the same package |
 | Source code | [Repository](https://github.com/Maloyroyorko/Files2Software) |
 | New builds | [GitHub Actions](https://github.com/Maloyroyorko/Files2Software/actions) |
 
-The linked integrity-verified Windows package is **1.0.0-rc.7**, with the screen designer and updated desktop dependencies. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
+The linked Windows candidate is **1.0.0-rc.9**, with the screen designer and branded installers. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
 
-The source is now RC9, with a branded online installer and optional desktop/Start menu shortcuts. RC7 is for controlled testing only: its dependency audit found an unresolved advisory. Stable publication remains gated on release verification.
+The source is now RC9, with a branded online installer and optional desktop/Start menu shortcuts. Candidates are for controlled testing only; unresolved dependency advisories remain release blockers. Stable publication remains gated on release verification.
 
 No Python installation is required to run the packaged desktop editor. Mobile compilation still requires platform-specific tools.
 
