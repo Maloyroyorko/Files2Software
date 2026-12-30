@@ -9,8 +9,8 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-def run(args, timeout=60):
-    result = subprocess.run([str(x) for x in args], check=True, capture_output=True, timeout=timeout)
+def run(args, timeout=60, *, env=None, input_data=None):
+    result = subprocess.run([str(x) for x in args], check=True, capture_output=True, timeout=timeout, env=env, input=input_data)
     return result.stdout.decode(errors="replace")
 
 def retry(operation, *, attempts, delay, description):
@@ -44,11 +44,25 @@ def android_smoke(apk: Path, sdk: Path, package: str):
     if serial in run([adb, "devices"]).split():
         raise RuntimeError("Refusing to reuse an existing device")
     # Keep the process owned by this same Python step, not a previous shell step.
-    with tempfile.TemporaryFile() as log:
-        emulator = subprocess.Popen([str(sdk / "emulator" / "emulator"), "-avd", "w2n-ci",
+    with tempfile.TemporaryDirectory(prefix="w2n-ci-avd-") as root, tempfile.TemporaryFile() as log:
+        env = dict(os.environ)
+        avd_home = Path(root) / "avd"
+        avd_home.mkdir()
+        env.update(ANDROID_USER_HOME=root, ANDROID_AVD_HOME=str(avd_home),
+                   ANDROID_HOME=str(sdk), ANDROID_SDK_ROOT=str(sdk))
+        manager = sdk / "cmdline-tools" / "latest" / "bin" / "avdmanager"
+        emulator_bin = sdk / "emulator" / "emulator"
+        # Isolated directory and identical environment for AVD creation and launch.
+        run([manager, "create", "avd", "-n", "w2n-ci", "-k",
+             "system-images;android-35;google_apis;x86_64", "-p",
+             avd_home / "w2n-ci.avd", "--force"], timeout=120, env=env, input_data=b"no\n")
+        available = run([emulator_bin, "-list-avds"], env=env).splitlines()
+        if "w2n-ci" not in available or not (avd_home / "w2n-ci.ini").is_file():
+            raise RuntimeError("CI AVD creation did not produce a discoverable virtual device")
+        emulator = subprocess.Popen([str(emulator_bin), "-avd", "w2n-ci",
             "-port", "5554", "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot",
             "-gpu", "swiftshader_indirect", "-accel", "on", "-memory", "2048"],
-            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, env=env)
         try:
             deadline = time.monotonic() + 420
             while time.monotonic() < deadline:

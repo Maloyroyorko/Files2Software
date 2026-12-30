@@ -1,5 +1,5 @@
 #define AppName "Web2Native Studio"
-#define AppVersion "1.0.0-rc.3"
+#define AppVersion "1.0.0-rc.4"
 [Setup]
 AppId={{89A3F45C-55E1-4BF7-BCE0-0CF5638153A7}
 AppName={#AppName}
@@ -14,7 +14,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\Web2Native.exe
 OutputDir=..\dist\release
-OutputBaseFilename=Web2Native-Studio-1.0.0-rc.3-Setup-x64
+OutputBaseFilename=Web2Native-Studio-1.0.0-rc.4-Setup-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

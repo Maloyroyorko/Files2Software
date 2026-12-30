@@ -6,7 +6,7 @@ Designed by **Maloy Roy Orko | Web Security Insights**
 https://www.websecurityinsights.my.id/
 
 ## Status
-**1.0.0-rc.3 — release candidate.** Native security hardening, store-readiness reports, test and Windows packaging workflows. Stable acceptance requires real-device and owner release evidence.
+**1.0.0-rc.4 — release candidate.** Native security hardening, store-readiness reports, test and Windows packaging workflows. Stable acceptance requires real-device and owner release evidence.
 PySide6 desktop editor, SQLite project storage, HTTPS domain-control challenge,
 offline branding preview and owner-gated Android/Kotlin source export.
 The Android Build & Signing Manager generates debug APKs and owner-signed release APK/AAB pairs using a configured toolchain. The iOS Build & Signing Manager exports a native Xcode project and a non-secret handoff; a trusted Mac with Xcode 26+ builds an unsigned simulator app or owner-signed archive and IPA. Windows EXE packaging builds a portable application directory and per-user installer in GitHub Actions. These are unsigned release-candidate packages, not a stable release.

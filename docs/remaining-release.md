@@ -1,9 +1,9 @@
-# Remaining release gates (1.0.0-rc.3)
+# Remaining release gates (1.0.0-rc.4)
 
 Credit: Maloy Roy Orko | Web Security Insights.
 
 ## Automated acceptance
-CI completes both native compile fixtures before runtime checks. RC2 runtime checks failed on emulator process loss and simulator boot timeout; RC3 owns the Android emulator in the fixture process, emits bounded startup diagnostics, and retries iOS installation rather than relying on bootstatus. CI boots a dedicated Android emulator, installs the synthetic owner-fixture APK, checks the four native toolbar controls and launch/resume, then uninstalls it. The iOS job installs a temporary ad-hoc-signed simulator fixture, launches and terminates it twice, and removes it. These tests use only synthetic fixture configuration, not an owner's website or credentials. Neither virtual test is physical-device acceptance.
+CI completes both native compile fixtures before runtime checks. RC2 runtime checks failed on emulator process loss and simulator boot timeout; RC3 confirmed native build verification and located the missing AVD registration. RC4 creates the AVD in a dedicated temporary path with matching Android SDK/user environment for creation and launch, emits bounded diagnostics, and retains simulator installation retries. CI boots a dedicated Android emulator, installs the synthetic owner-fixture APK, checks the four native toolbar controls and launch/resume, then uninstalls it. The iOS job installs a temporary ad-hoc-signed simulator fixture, launches and terminates it twice, and removes it. These tests use only synthetic fixture configuration, not an owner's website or credentials. Neither virtual test is physical-device acceptance.
 
 The Windows job verifies installation/uninstallation, dependencies with pip check, portable ZIP bytes, internal file SHA-256 inventory and presence of the license notices/inventory. It deliberately reports that owner license review is pending. The build environment inventory includes build-only packages, so it is not an exact dependency SBOM. The hash index lists actual packaged files without assigning a license to each file. The owner should reconcile runtime binaries, actual Qt modules, license text, applicable source/corresponding-source obligations, and third-party notices before publication. See https://doc.qt.io/qtforpython-6/licenses.html.
 
