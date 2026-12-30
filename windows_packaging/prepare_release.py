@@ -1,6 +1,7 @@
 """Attach license notices, create portable ZIP, and create SHA-256 release manifest."""
 from pathlib import Path
 import hashlib
+import base64
 import importlib.metadata as md
 import json
 import os
@@ -14,6 +15,31 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 APP = DIST / "Web2Native"
 RELEASE = DIST / "release"
+
+def native_inventory(entries, distributions):
+    """Match bundled native bytes against wheel RECORD digests; never infer legal clearance."""
+    origins = {}
+    for dist in distributions:
+        name = dist.metadata.get("Name", "")
+        if not name:
+            continue
+        for item in dist.files or []:
+            record = item.hash
+            if record is None or record.mode != "sha256" or item.suffix.lower() not in {".dll", ".pyd", ".exe"}:
+                continue
+            # Wheel RECORD SHA-256 values are URL-safe base64 without padding.
+            origins.setdefault(record.value, []).append({"distribution":name,
+                "version":dist.version,"record_path":item.as_posix()})
+    result = {}
+    for name, item in sorted(entries.items()):
+        if Path(name).suffix.lower() not in {".dll", ".pyd", ".exe"}:
+            continue
+        encoded = base64.urlsafe_b64encode(bytes.fromhex(item["sha256"])).decode("ascii").rstrip("=")
+        matches = sorted(origins.get(encoded, []), key=lambda x:(x["distribution"],x["record_path"]))
+        result[name] = {"sha256":item["sha256"], "wheel_record_matches":matches,
+                        "status":"wheel_digest_match" if matches else "unresolved_origin"}
+    return {"schema":1,"scope":"native files only; Python modules inside EXE are not covered",
+            "owner_review_required":True,"files":result}
 
 def copy_notices():
     target = APP / "licenses"
@@ -56,6 +82,10 @@ def copy_notices():
         if file.is_file():
             with file.open("rb") as stream:
                 entries[file.relative_to(APP).as_posix()]={"sha256":hashlib.file_digest(stream,"sha256").hexdigest(),"bytes":file.stat().st_size}
+    native_path = target/"native-components.json"
+    native_path.write_text(json.dumps(native_inventory(entries, md.distributions()), indent=2), encoding="utf-8")
+    with native_path.open("rb") as stream:
+        entries[native_path.relative_to(APP).as_posix()] = {"sha256":hashlib.file_digest(stream,"sha256").hexdigest(),"bytes":native_path.stat().st_size}
     (target/"bundle-files.json").write_text(json.dumps(entries, indent=2), encoding="utf-8")
 
 def portable():

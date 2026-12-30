@@ -1,6 +1,6 @@
 # Security and store publishing
 
-Credit: Maloy Roy Orko | Web Security Insights. Version 1.0.0-rc.7.
+Credit: Maloy Roy Orko | Web Security Insights. Version 1.0.0-rc.8.
 
 ## Security controls
 Android explicitly refuses WebView unsafe browsing warnings, file-scheme access escalation and location prompts; the selected document type and current page are rechecked before returning its URI. Backup and device-transfer exclusions are declared. Both platforms provide local browsing-data clearing and owner-configurable privacy and account deletion links. iOS uses protected local snapshot files, fraud-warning support and local/expiring notification token clipboard. Android uses an isolated Gradle user-home directory, rejects custom startup configuration in it and uses a minimal allowlisted child-process environment rather than passing unrelated account credentials or inherited project/environment overrides. Xcode uses the same host environment allowlist. Corporate proxy or special build environments are not automatically inherited. The tool is not an OS sandbox: install and trust the selected JDK/SDK/Gradle/Xcode, their distribution startup files, host OS and dependencies. No imported build scripts are executed. Android signing registry binds package, fingerprint and maximum signed build number; passwords are transient and redacted, with no promise of memory erasure; OS accounts and ACLs remain essential. iOS private keys remain in the owner's Keychain. No credentials are shipped in fixtures or releases. APK package, version and target API are inspected from the built APK using aapt2. CI actions are pinned to reviewed run-resolved commit SHAs; transitive dependency review remains a release gate.
@@ -38,3 +38,11 @@ Sources: https://www.qt.io/security-advisories, https://www.qt.io/blog/security-
 RC7 records the Windows build environment's exact installed package versions and runs pip-audit on them in a separate environment. A passing Python audit does not rule out native-library vulnerabilities; the Qt advisory remains an explicit stable-release blocker.
 
 Dependency consistency and regression tests are not a comprehensive software composition audit. Review the full installed dependency graph and bundle before stable distribution.
+
+## RC7 audit findings and RC8 changes
+
+The Windows RC7 audit of 26 installed packages found CVE-2026-137940 in Pillow 13.0.0; no fixed version was returned by the audit. The application accepts PNG and JPEG icons only, and neither icon normalization nor iOS icon generation uses ImageMath. Regression tests explicitly reject other formats. This limits exposure to the affected operation but does not patch Pillow. The currently listed public Pillow and PySide6 versions do not resolve the two upstream advisories; retain the fail-closed release gate until verified patched dependencies and tests are available.
+
+Audit evidence: https://github.com/Maloyroyorko/Files2Software/actions/runs/52734977531/artifacts/18234711656
+
+RC8 narrows Qt to the Essentials wheel, isolates the actual Windows build environment, and records a native file provenance inventory. These are footprint and review improvements, not a fix for the Qt GUI advisory.

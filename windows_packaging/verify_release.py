@@ -53,6 +53,20 @@ def verify_release(root: Path):
         review=json.loads(z.read(prefix+"licenses/license-review.json"))
         if review["owner_review_required"] is not True:
             raise ValueError("License review cannot be automatically approved")
+        # RC8+ records the complete native-file inventory. Older RC7 packages are
+        # readable for historical review but must not claim this additional evidence.
+        native_name="licenses/native-components.json"
+        if native_name in index:
+            native=json.loads(z.read(prefix+native_name))
+            expected={name for name in index if Path(name).suffix.lower() in {".dll",".pyd",".exe"}}
+            if native.get("schema")!=1 or native.get("owner_review_required") is not True or set(native.get("files",{}))!=expected:
+                raise ValueError("Incomplete native component inventory")
+            for name,item in native["files"].items():
+                matches=item.get("wheel_record_matches")
+                if item.get("sha256")!=index[name]["sha256"] or not isinstance(matches,list) or item.get("status")!=("wheel_digest_match" if matches else "unresolved_origin"):
+                    raise ValueError("Invalid native component evidence")
+        elif report.get("version") not in (None,"1.0.0-rc.7"):
+            raise ValueError("Missing native component inventory")
     return {"verified":True,"files":len(files),"portable_entries":len(index),"license_owner_review_required":True}
 
 if __name__=="__main__":

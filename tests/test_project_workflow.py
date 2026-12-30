@@ -44,6 +44,13 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(image.size, (512,512))
         with self.assertRaises(ValueError): normalize_icon(b"bad image")
 
+    def test_nonaccepted_image_formats_rejected(self):
+        for fmt in ("TIFF","GIF","BMP"):
+            with self.subTest(format=fmt):
+                stream=BytesIO()
+                Image.new("RGB",(64,64)).save(stream,fmt)
+                with self.assertRaises(ValueError):
+                    normalize_icon(stream.getvalue())
     def test_branding_not_executable_markup(self):
         with self.assertRaises(ValueError): Branding(accent="#fff;evil")
         self.assertEqual(Branding(splash="<Welcome>").splash, "<Welcome>")

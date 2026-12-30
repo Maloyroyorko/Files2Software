@@ -17,3 +17,9 @@ This is a release-candidate inventory, not a completed legal compliance audit. B
 
 ## Package evidence
 The package includes a SHA-256 index of each bundled file and a license-review inventory with detected distribution notice files and missing-notice entries. CI validates the actual portable ZIP against this index and runs pip check. This assists item-level review but does not by itself resolve corresponding-source or other redistribution duties. In particular, review the exact Qt module and third-party licenses (https://doc.qt.io/qtforpython-6/licenses.html) and ensure any required corresponding source is available to recipients under the applicable terms.
+
+## RC7 artifact review (2026-12-30)
+
+The Windows candidate from Actions run 52734977531 was downloaded and independently checked against its SHA-256 manifest and internal file index: both artifacts and 374 portable entries verified. The build inventory recorded 26 distributions, each with detected notice files. The actual bundle also contains Qt PDF, QML/Quick and virtual keyboard libraries, Microsoft runtimes, OpenSSL, SQLite, image codecs and Python native extensions. Wheel notices are not evidence that all transitive native-library obligations have been met. Review each exact library, required source and notices before redistributing.
+
+RC8 uses the smaller PySide6-Essentials wheel and a dedicated Windows build virtual environment. The native-components.json report matches bundled executable and library bytes to installed wheel RECORD digests where possible, and labels all unmatched origins unresolved. It does not identify embedded Python modules or native code within libraries. Review unresolved items and underlying third-party notices manually; no legal approval is inferred.
