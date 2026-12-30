@@ -24,3 +24,5 @@ Microsoft documentation: https://learn.microsoft.com/dotnet/framework/tools/sign
 Follow device-test-matrix.md on real owner-controlled Android and iOS test devices. Use your existing Apple distribution credentials locally with the Mac runner documented in README.md; an ad-hoc simulator signature does not qualify. Do not manufacture physical evidence, store approval or a trusted code signature. The stable gate remains fail-closed.
 
 The explicit commit marker [draft-rc] requests a draft prerelease only if all CI jobs pass. The draft permits owner review without public publication or stable claims. A later owner may publish it after applicable distribution review. Do not modify an existing release tag or automatically publish to stores.
+
+RC9 adds the web setup executable, signed separately if owner signing is enabled. Publish its exact matching offline setup asset together with it only after release approval. Replacing the offline EXE changes its hash and requires rebuilding and re-signing the web installer. A live public-asset download test remains an acceptance item.

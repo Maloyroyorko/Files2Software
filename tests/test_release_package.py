@@ -60,6 +60,14 @@ class ReleasePackageTests(unittest.TestCase):
             (root/"SHA256SUMS.txt").write_text("".join(f"{v['sha256']}  {k}\n" for k,v in report["files"].items()))
             with self.assertRaises(ValueError):
                 verify_release(root)
+    def test_rc9_requires_web_installer_in_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);self.fixture(root)
+            report=json.loads((root/"release-manifest.json").read_text())
+            report["version"]="1.0.0-rc.9"
+            (root/"release-manifest.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError,"web setup"):
+                verify_release(root)
     def test_stable_claim_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);self.fixture(root)

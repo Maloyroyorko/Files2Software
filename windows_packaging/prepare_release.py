@@ -103,8 +103,10 @@ def manifest():
         if path.suffix.lower() in {".zip", ".exe"}:
             with path.open("rb") as stream:
                 files[path.name] = {"sha256": hashlib.file_digest(stream, "sha256").hexdigest(), "bytes": path.stat().st_size}
-    if len(files) != 2 or not any(name.endswith(".exe") for name in files):
-        raise RuntimeError("Both the portable package and installer must exist")
+    expected = {f"Web2Native-Studio-{VERSION}-{kind}-x64.{suffix}" for kind,suffix in
+                (("Portable","zip"),("Setup","exe"),("WebSetup","exe"))}
+    if set(files) != expected:
+        raise RuntimeError("Expected exactly portable ZIP, offline setup and web setup")
     (RELEASE / "SHA256SUMS.txt").write_text("".join(f"{v['sha256']}  {n}\n" for n,v in files.items()), encoding="ascii")
     status=os.environ.get("W2N_AUTHENTICODE","not-signed")
     signer=os.environ.get("W2N_SIGNER_THUMBPRINT","")

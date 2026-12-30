@@ -1,7 +1,7 @@
 """Desktop project editor and Android source export workflow."""
 from pathlib import Path
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Qt, Signal, QStandardPaths
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QPixmap, QIcon
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QFormLayout, QLineEdit, QSpinBox, QListWidget, QPushButton, QLabel, QCheckBox,
     QFileDialog, QMessageBox, QColorDialog, QPlainTextEdit, QGroupBox, QScrollArea, QDialog, QDialogButtonBox)
@@ -34,6 +34,9 @@ class VerifyJob(QRunnable):
 class Window(QMainWindow):
     def __init__(self, store):
         super().__init__()
+        product_icon = Path(__file__).resolve().parents[2] / "windows_packaging/generated/Web2Native.ico"
+        if product_icon.is_file():
+            self.setWindowIcon(QIcon(str(product_icon)))
         self.store = store
         self.current = None
         self.proof = None

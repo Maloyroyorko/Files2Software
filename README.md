@@ -18,6 +18,7 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 
 | Package | How to obtain it |
 | --- | --- |
+| Lightweight web installer | [GitHub Releases](https://github.com/Maloyroyorko/Files2Software/releases) (available when its matching release is published) |
 | Windows setup EXE | [Download RC7 Windows candidate](https://github.com/Maloyroyorko/Files2Software/actions/runs/52734977531/artifacts/18234621157) |
 | Portable Windows ZIP | Included in the same package |
 | Source code | [Repository](https://github.com/Maloyroyorko/Files2Software) |
@@ -25,7 +26,7 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 
 The linked integrity-verified Windows package is **1.0.0-rc.7**, with the screen designer and updated desktop dependencies. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
 
-The source is now RC8. RC7 is for controlled testing only: its dependency audit found an unresolved advisory. Stable publication remains gated on release verification.
+The source is now RC9, with a branded online installer and optional desktop/Start menu shortcuts. RC7 is for controlled testing only: its dependency audit found an unresolved advisory. Stable publication remains gated on release verification.
 
 No Python installation is required to run the packaged desktop editor. Mobile compilation still requires platform-specific tools.
 
@@ -55,7 +56,7 @@ No Python installation is required to run the packaged desktop editor. Mobile co
 
 ## Quick start
 
-1. **Install:** Extract the downloaded Actions artifact. Install using the setup executable or extract the Portable ZIP and run `Web2Native/Web2Native.exe`.
+1. **Install:** Use the WebSetup EXE from a published matching release, or extract the downloaded Actions artifact and run the offline Setup EXE. Choose any writable local installation folder (including another drive), select shortcuts, and optionally launch the application. For portable use, extract the Portable ZIP and run `Web2Native/Web2Native.exe`.
 2. **Configure:** Open **New project**; enter an application name, HTTPS website URL, Android package, iOS bundle, version and build number.
 3. **Customize:** Import your icon, select colors and native features, customize opening/loading/farewell screens with 15 animation styles and save the project.
 4. **Verify:** Choose **Create ownership challenge**. Publish the displayed token at each configured domain's `/.well-known/web2native-verification.txt` endpoint. Select **Verify domains** within 15 minutes.

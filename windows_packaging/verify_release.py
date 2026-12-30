@@ -14,8 +14,15 @@ def verify_release(root: Path):
     if report["status"]!="release-candidate" or report["official_store_approval"] or report["physical_device_acceptance"]:
         raise ValueError("Expected candidate, not a claim of release acceptance")
     files=report["files"]
-    if len(files)!=2 or {Path(name).suffix.lower() for name in files}!={".zip",".exe"}:
-        raise ValueError("Expected exactly portable ZIP and setup EXE")
+    version=report.get("version")
+    if version in (None,"1.0.0-rc.7","1.0.0-rc.8"):
+        if len(files)!=2 or {Path(name).suffix.lower() for name in files}!={".zip",".exe"}:
+            raise ValueError("Expected exactly portable ZIP and setup EXE")
+    else:
+        expected={f"Web2Native-Studio-{version}-{kind}-x64.{suffix}" for kind,suffix in
+                  (("Portable","zip"),("Setup","exe"),("WebSetup","exe"))}
+        if set(files)!=expected:
+            raise ValueError("Expected portable ZIP, offline setup and web setup")
     for name, item in files.items():
         if Path(name).name!=name or "/" in name or "\\" in name:
             raise ValueError("Invalid candidate filename")
