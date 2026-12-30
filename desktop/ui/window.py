@@ -182,8 +182,8 @@ class Window(QMainWindow):
             try:
                 self.mobile_features = MobileFeatures(**{k: w.isChecked() if isinstance(w, QCheckBox) else w.text().strip() for k,w in fields.items()})
                 dialog.accept()
-            except ValidationError as error:
-                QMessageBox.warning(dialog, "Invalid features", str(error))
+            except ValidationError:
+                QMessageBox.warning(dialog, "Invalid features", "Check the HTTPS policy links and public notification configuration.")
         buttons.accepted.connect(accept); form.addRow(buttons); dialog.exec()
 
     def edit_screens(self):

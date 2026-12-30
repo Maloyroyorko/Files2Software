@@ -23,7 +23,7 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 | Source code | [Repository](https://github.com/Maloyroyorko/Files2Software) |
 | New builds | [GitHub Actions](https://github.com/Maloyroyorko/Files2Software/actions) |
 
-The linked verified Windows package is **1.0.0-rc.4**. RC5 adds the screen designer; see the latest Actions build for its Windows package. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
+The linked verified Windows package is **1.0.0-rc.4**. RC6 adds the screen designer and updates the desktop dependencies; see the latest Actions build for its Windows package. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
 
 No Python installation is required to run the packaged desktop editor. Mobile compilation still requires platform-specific tools.
 

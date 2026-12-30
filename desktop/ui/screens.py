@@ -103,4 +103,4 @@ class ScreenEditor(QDialog):
             value=self.welcome_field.text()
             if value and not value.isprintable():raise ValueError("Opening message must be printable")
             self.design=self.value();self.welcome=value;self.accept()
-        except ValueError as error:QMessageBox.warning(self,"Invalid screen settings",str(error))
+        except ValueError:QMessageBox.warning(self,"Invalid screen settings","Use valid color codes with sufficient contrast, printable messages, and supported animation styles.")

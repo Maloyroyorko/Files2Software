@@ -1,6 +1,6 @@
 # Security and store publishing
 
-Credit: Maloy Roy Orko | Web Security Insights. Version 1.0.0-rc.5.
+Credit: Maloy Roy Orko | Web Security Insights. Version 1.0.0-rc.6.
 
 ## Security controls
 Android explicitly refuses WebView unsafe browsing warnings, file-scheme access escalation and location prompts; the selected document type and current page are rechecked before returning its URI. Backup and device-transfer exclusions are declared. Both platforms provide local browsing-data clearing and owner-configurable privacy and account deletion links. iOS uses protected local snapshot files, fraud-warning support and local/expiring notification token clipboard. Android uses an isolated Gradle user-home directory, rejects custom startup configuration in it and uses a minimal allowlisted child-process environment rather than passing unrelated account credentials or inherited project/environment overrides. Xcode uses the same host environment allowlist. Corporate proxy or special build environments are not automatically inherited. The tool is not an OS sandbox: install and trust the selected JDK/SDK/Gradle/Xcode, their distribution startup files, host OS and dependencies. No imported build scripts are executed. Android signing registry binds package, fingerprint and maximum signed build number; passwords are transient and redacted, with no promise of memory erasure; OS accounts and ACLs remain essential. iOS private keys remain in the owner's Keychain. No credentials are shipped in fixtures or releases. APK package, version and target API are inspected from the built APK using aapt2. CI actions are pinned to reviewed run-resolved commit SHAs; transitive dependency review remains a release gate.
@@ -27,3 +27,12 @@ A PyInstaller onedir application and per-user Inno Setup installer workflow prod
 
 ## Distribution readiness
 The candidate is not a stable v1.0.0 release. Stable publication is fail-closed until real-device evidence, owner review, exact license/dependency review and intended distribution signing are completed. Build reports do not certify legal rights, absolute security, store acceptance or the authenticity of manually recorded test evidence. No automatic store publishing is enabled.
+
+
+## Dependency advisory review
+
+The earlier desktop builds pinned PySide6 6.8.3. Qt's published advisories identify security issues in that version, including issues fixed in 6.8.4 and later. RC6 pins the verified publicly listed PySide6 6.12.1 release and updates PyInstaller to 6.22.3. This reduces exposure to earlier Qt issues; it is not a vulnerability-free certification. Qt's advisory list still identifies a color-font loading issue affecting 6.12.1, fixed in 6.12.2; a publicly available matching PySide6 6.12.2 wheel could not be confirmed. The editor does not accept custom font uploads. Treat this as an unresolved upstream dependency review item until a patched public wheel or independently verified patched distribution is available. No exploitability claim is made about this application.
+
+Sources: https://www.qt.io/security-advisories, https://www.qt.io/blog/security-advisory-qtextmarkdownimporter-hbo, https://pypi.org/project/PySide6/6.12.1/.
+
+Dependency consistency and regression tests are not a comprehensive software composition audit. Review the full installed dependency graph and bundle before stable distribution.
