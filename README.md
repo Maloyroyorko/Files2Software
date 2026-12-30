@@ -25,6 +25,8 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 
 The linked verified Windows package is **1.0.0-rc.6**, with the screen designer and updated desktop dependencies. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
 
+The source is now RC7; use the linked RC6 package until a new successful Windows package is available. Stable publication remains gated on release verification.
+
 No Python installation is required to run the packaged desktop editor. Mobile compilation still requires platform-specific tools.
 
 ## Features

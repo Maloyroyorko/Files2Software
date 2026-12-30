@@ -12,6 +12,7 @@ No physical device has been tested in the hosted build jobs. Use only an owner-c
 | accessibility | TalkBack or VoiceOver, font scaling and rotation tested |
 | push_deep_links | When enabled, verified app links and owner push delivered in foreground/background; consent revocable; disabled setup unavailable |
 | upgrade | Correct owner-signed update retains identity; build number increases |
+| branding_screens | Verify logo, app name, selected animations, reduced motion, loading transitions, and farewell Stay action |
 | background_resume | Background/resume and repeated navigation stable |
 
 Actual account deletion must be provided by the website owner where required. Validate website-side session deletion and actual data handling; native local-data clearing does not delete accounts. For disabled capabilities record their disabled state and test that state rather than pretending live delivery.
@@ -23,4 +24,6 @@ Create the evidence record:
 python -m desktop.core.release_gate template android-device.json
 python -m desktop.core.release_gate check android path/to/test.apk android-device.json
 ```
+Fill the schema-2 JSON before running the check: environment must be physical_device, tested_at must be an ISO 8601 timestamp including timezone, and all required results must reflect observations.
+
 The second command verifies all mandatory recorded results are pass and binds them to the exact artifact digest. Repeat for iOS using the tested IPA. It does not authenticate or independently verify human claims. Store the reports privately with screenshots/logs and review with the owner.

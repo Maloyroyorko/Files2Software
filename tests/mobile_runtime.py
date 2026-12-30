@@ -8,6 +8,7 @@ import re
 import subprocess
 import tempfile
 import time
+import uuid
 import xml.etree.ElementTree as ET
 
 def run(args, timeout=60, *, env=None, input_data=None):
@@ -139,41 +140,46 @@ def ios_smoke(app: Path):
     if bundle != "com.example.fixture":
         raise RuntimeError("Only the synthetic fixture is permitted")
     simctl = ["/usr/bin/xcrun", "simctl"]
-    devices = json.loads(run(simctl + ["list", "devices", "available", "-j"]))["devices"]
-    options = [item for runtime, entries in sorted(devices.items(), reverse=True) if ".iOS-" in runtime
-               for item in entries if item.get("isAvailable", False) and item["name"].startswith("iPhone")]
-    if not options:
-        raise RuntimeError("No available iPhone simulator on CI runner")
-    device = next((item for item in options if item["state"] == "Booted"), options[0])
-    udid = device["udid"]
-    started = device["state"] != "Booted"
     def command(*args, timeout=60):
         return run(simctl + list(args), timeout)
-    installed = False
+    runtimes = json.loads(command("list", "runtimes", "-j"))["runtimes"]
+    options = [item for item in runtimes if item.get("isAvailable") and
+               item["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
+    if not options:
+        raise RuntimeError("No available iOS runtime on CI runner")
+    runtime = max(options, key=lambda item: tuple(map(int, item["version"].split("."))))
+    types = runtime.get("supportedDeviceTypes") or json.loads(command("list", "devicetypes", "-j"))["devicetypes"]
+    phones = [item for item in types if item["name"].startswith("iPhone")]
+    if not phones:
+        raise RuntimeError("No compatible iPhone simulator type")
+    device = next((item for item in phones if item["name"] == "iPhone 17 Pro"), phones[-1])
+    udid = str(uuid.UUID(command("create", "Web2Native-CI-" + uuid.uuid4().hex,
+                                 device["identifier"], runtime["identifier"], timeout=120).strip()))
+    def diagnostic(*args, timeout=20):
+        try:
+            print(command(*args, timeout=timeout), flush=True)
+        except (subprocess.SubprocessError, OSError):
+            print("CI simulator diagnostic/cleanup unavailable", flush=True)
     try:
-        if started:
-            command("boot", udid, timeout=120)
-        # bootstatus can wait on setup services unrelated to application launch.
-        # Require successful installation and two actual launches instead of accepting boot status alone.
+        command("boot", udid, timeout=120)
+        # Boot status is diagnostic; install and actual launch remain mandatory.
+        diagnostic("bootstatus", udid, "-b", timeout=180)
         run(["/usr/bin/codesign", "--force", "--sign", "-", app])
-        retry(lambda: command("install", udid, app, timeout=45),
-              attempts=8, delay=10, description="CI simulator never became ready for installation")
-        installed = True
+        retry(lambda: command("install", udid, app, timeout=60),
+              attempts=4, delay=10, description="CI simulator never became ready for installation")
         def launch():
-            result = command("launch", udid, bundle, timeout=45)
-            if not result.strip().startswith(bundle + ":"):
+            result = command("launch", "--terminate-running-process", udid, bundle, timeout=90)
+            if not re.fullmatch(re.escape(bundle) + r":\s*[1-9]\d*", result.strip()):
                 raise RuntimeError("iOS fixture did not launch")
         for _ in range(2):
-            retry(launch, attempts=3, delay=5, description="iOS fixture launch failed")
+            retry(launch, attempts=2, delay=5, description="iOS fixture launch failed")
             time.sleep(8)
             command("terminate", udid, bundle)
         print(json.dumps({"platform":"ios","environment":"CI simulator","physical_device":False,
                           "device":device["name"],"install":"pass","launch":"pass","relaunch":"pass"}), flush=True)
     except Exception:
-        print("CI simulator diagnostics:", command("list", "devices", timeout=20), flush=True)
+        diagnostic("list", "devices")
         raise
     finally:
-        if installed:
-            command("uninstall", udid, bundle)
-        if started:
-            command("shutdown", udid)
+        diagnostic("shutdown", udid)
+        diagnostic("delete", udid)

@@ -1,5 +1,6 @@
 """Release evidence preflight. Owner review is not software-generated proof."""
 from enum import Enum
+from datetime import datetime
 from pathlib import Path
 import hashlib
 import json
@@ -14,11 +15,11 @@ class BuildUnavailable(RuntimeError):
 
 DEVICE_CHECKS = (
     "cold_launch", "navigation_tls", "offline_reconnect", "file_picker_export",
-    "privacy_clear", "accessibility", "push_deep_links", "upgrade", "background_resume",
+    "privacy_clear", "accessibility", "push_deep_links", "upgrade", "background_resume", "branding_screens",
 )
 
 def evidence_template():
-    return {"schema": 1, "platform": "", "device_model": "", "os_version": "",
+    return {"schema": 2, "environment": "", "platform": "", "device_model": "", "os_version": "",
             "artifact_sha256": "", "tested_by": "", "tested_at": "",
             "results": {key: "pending" for key in DEVICE_CHECKS}, "notes": ""}
 
@@ -26,11 +27,19 @@ def check_device_evidence(document, artifact: Path, platform):
     """Validate shape and exact artifact binding, not authenticity of a human test report."""
     if not isinstance(document,dict) or set(document)!=set(evidence_template()):
         raise ValueError("Invalid evidence schema")
-    if document["schema"] != 1 or platform not in ("android","ios") or document["platform"] != platform:
+    if document["schema"] != 2 or platform not in ("android","ios") or document["platform"] != platform:
         raise ValueError("Device platform mismatch")
+    if document["environment"] != "physical_device":
+        raise ValueError("Physical-device evidence required")
     for key in ("device_model","os_version","tested_by","tested_at"):
         if not isinstance(document[key],str) or not document[key].strip() or len(document[key])>200:
             raise ValueError("Missing bounded device evidence field: "+key)
+    try:
+        timestamp = datetime.fromisoformat(document["tested_at"])
+        if timestamp.tzinfo is None:
+            raise ValueError("Timezone required")
+    except ValueError as exc:
+        raise ValueError("Use an ISO 8601 test timestamp with timezone") from exc
     if not isinstance(document["notes"],str) or len(document["notes"])>10000:
         raise ValueError("Invalid evidence notes")
     if not isinstance(document["artifact_sha256"],str) or not re.fullmatch(r"[0-9a-f]{64}",document["artifact_sha256"]):

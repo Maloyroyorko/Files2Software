@@ -90,11 +90,19 @@ class ReleaseCandidateTests(unittest.TestCase):
             evidence=evidence_template()
             with self.assertRaises(ValueError):
                 check_device_evidence(evidence,file,"android")
-            evidence.update(platform="android",device_model="Synthetic fixture",os_version="fixture",
-                            tested_at="fixture",tested_by="unit-test",artifact_sha256=hashlib.sha256(b"synthetic").hexdigest())
+            evidence.update(environment="physical_device",platform="android",device_model="Synthetic fixture",os_version="fixture",
+                            tested_at="2026-12-30T09:00:00+06:00",tested_by="unit-test",artifact_sha256=hashlib.sha256(b"synthetic").hexdigest())
             with self.assertRaises(ValueError):
                 check_device_evidence(evidence,file,"android")
             evidence["results"]={k:"pass" for k in evidence["results"]}
+            evidence["environment"]="simulator"
+            with self.assertRaises(ValueError):
+                check_device_evidence(evidence,file,"android")
+            evidence["environment"]="physical_device"
+            evidence["results"]["branding_screens"]="pending"
+            with self.assertRaises(ValueError):
+                check_device_evidence(evidence,file,"android")
+            evidence["results"]["branding_screens"]="pass"
             self.assertFalse(check_device_evidence(evidence,file,"android")["independent_verification"])
             file.write_bytes(b"changed")
             with self.assertRaises(ValueError):
