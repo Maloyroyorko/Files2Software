@@ -1,5 +1,9 @@
 # Web2Native Studio
 
+[![Download Windows RC9](https://img.shields.io/badge/Download-Windows%20Installer%20RC9-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Maloyroyorko/Files2Software/actions/runs/52740214849/artifacts/18235419310)
+
+**Windows x64 • Release candidate • Use offline Setup EXE until the matching public release is published.**
+
 **Turn your website into your own mobile app.**
 
 A Windows-first desktop builder for creating native Android and iOS WebView applications from an authorized HTTPS website. Configure branding, app identifiers, native features and signing on your own machine—without manually writing the mobile shell.
