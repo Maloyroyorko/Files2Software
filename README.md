@@ -18,12 +18,12 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 
 | Package | How to obtain it |
 | --- | --- |
-| Windows setup EXE | [Download RC4 Windows package](https://github.com/Maloyroyorko/Files2Software/actions/runs/52679664855/artifacts/18211916056) |
+| Windows setup EXE | [Download RC6 Windows package](https://github.com/Maloyroyorko/Files2Software/actions/runs/52714065470/artifacts/18226046326) |
 | Portable Windows ZIP | Included in the same package |
 | Source code | [Repository](https://github.com/Maloyroyorko/Files2Software) |
 | New builds | [GitHub Actions](https://github.com/Maloyroyorko/Files2Software/actions) |
 
-The linked verified Windows package is **1.0.0-rc.4**. RC6 adds the screen designer and updates the desktop dependencies; see the latest Actions build for its Windows package. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
+The linked verified Windows package is **1.0.0-rc.6**, with the screen designer and updated desktop dependencies. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
 
 No Python installation is required to run the packaged desktop editor. Mobile compilation still requires platform-specific tools.
 
@@ -130,7 +130,7 @@ On Linux or macOS, activate the Python environment using `.venv/bin/activate`; o
 
 Web2Native Studio is for websites you own or are authorized to package. Domain control is not a legal rights determination. Signing keys and passwords are not stored in project configuration; preserve your signing-key backups.
 
-Desktop tests, Windows installation and Android virtual-device smoke checks have passed for RC4. Native iOS compilation has passed on a prior run; see [CI results](https://github.com/Maloyroyorko/Files2Software/actions) for runtime status. Physical-device acceptance, production signing, license review and per-app store review are separate. Neither the generator nor a successful build guarantees store approval or complete website compatibility.
+Desktop tests and Windows installation have passed for RC6. Android APK/AAB compilation and the farewell-screen emulator check passed for RC5; see [CI results](https://github.com/Maloyroyorko/Files2Software/actions) for current mobile runtime status. Physical-device acceptance, production signing, license review and per-app store review are separate. Neither the generator nor a successful build guarantees store approval or complete website compatibility.
 
 See [security model](docs/threat-model.md) and [release checklist](docs/remaining-release.md) before distributing an application.
 
