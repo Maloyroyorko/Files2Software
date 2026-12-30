@@ -16,6 +16,10 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 
 ## Download
 
+**[Windows WebSetup EXE — RC9 build and download](https://github.com/Maloyroyorko/Files2Software/actions/runs/52740214849)**
+
+Open the run's **Artifacts** section after the `windows-package` build succeeds. The WebSetup EXE downloads its matching offline installer from a published GitHub Release; for an unpublished candidate, use the offline Setup EXE instead. [Installer source](windows_packaging/Web2Native-Web.iss) · [Installation manual](docs/windows-install.md)
+
 | Package | How to obtain it |
 | --- | --- |
 | Lightweight web installer | [GitHub Releases](https://github.com/Maloyroyorko/Files2Software/releases) (available when its matching release is published) |
