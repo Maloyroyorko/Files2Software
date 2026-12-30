@@ -1,23 +1,17 @@
-# M13–M16 — Native iOS generation and Mac runner
+# iOS build and signing
 Credit: Maloy Roy Orko | Web Security Insights.
 
-## M13
+## Native project
 Native, dependency-free Swift/UIKit Xcode project. Configured reverse-DNS bundle ID, app name, version and build, opaque 1024px app icon, accent and dark native chrome. Generated project uses a checked-in Xcode project template and separate data files; website content never becomes executable build settings. Supports current Xcode 26+ and iOS 15+ deployment target.
 
-## M14
+## WebView and navigation
 WKWebView with HTTPS-only exact-host navigation and response checks, up to 10 independently verified App-Bound Domains, default ATS/TLS trust, no native JavaScript bridge, disabled new windows and inspection, and denied camera/microphone requests. Native Back/Home/Refresh and status feedback are included. Third-party resource behavior depends on WKWebView; these controls are not a general network firewall. Site compatibility, permissions, authentication and device behavior require additional testing.
 
-## M15
+## Mac handoff
 Windows exports source and a non-secret handoff containing configuration, branding and normalized icon only. A user-controlled Mac with Python dependencies and Xcode 26+ runs `python -m engines.ios.mac_runner HANDOFF OUTPUT` and prompts for fresh domain-control verification. The Mac GUI can build directly from a current verified project. The runner regenerates trusted source; it does not execute a transferred arbitrary Xcode project or use an untrusted remote command. Transfer over an owner-approved channel (e.g. authenticated file sharing); there is no automatic SSH/cloud provisioning or hosted signing service. User must control the Mac. Simulator compilation is explicitly unsigned and not installable on a physical iPhone.
 
-## M16
+## Distribution signing
 Owner-configured Xcode automatic signing or explicit manual team, profile and certificate selector. Uses installed Mac Keychain signing identity; the application never imports private certificates or Apple account credentials. Xcode archives for generic iOS and exports App Store Connect IPA; runner validates output identity, platform, version, signature/team, distribution entitlements and provisioning profile before publishing archive/IPA with hashes. No upload, key rotation or account management. Signing must be separately tested with an eligible Apple Developer team and authorized profile; synthetic CI cannot establish valid distribution signing or store approval.
 
 ## Verification
 Python tests cover generator, handoff, security gates, mocked orchestration and signing options. Native CI builds a synthetic unsigned iOS simulator application and unsigned device archive, plus compiles and runs the Swift navigation-policy fixtures. No real signing secrets or iOS distribution files are added to the repository.
-
-## Hosted verification evidence
-GitHub Actions run 10: https://github.com/Maloyroyorko/Files2Software/actions/runs/52568092712
-Source commit: 7694563c7ad44e4d6df6bf9190cae87efa58fc75.
-All four jobs succeeded (Windows and Ubuntu desktop, Android regression, macOS iOS source).
-Windows and Ubuntu ran all 47 Python tests; the Linux scratch host ran 46 and skipped one unrelated JAR signing check because jarsigner was unavailable. macOS used Xcode 26.6, ran the 12 iOS Python tests and all 13 Swift navigation fixtures, compiled a native unsigned iOS simulator app and an unsigned generic iOS device archive, and verified both app identities. Android regression compiled and verified signed synthetic APK/AAB and debug APK. No Apple Developer distribution certificate or private profile was supplied, so no real signed archive or IPA was generated; the distribution workflow is implemented and tested synthetically.

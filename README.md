@@ -1,65 +1,142 @@
 # Web2Native Studio
 
-**Your Website. Your App. Your Signature.**
+**Turn your website into your own mobile app.**
 
-Designed by **Maloy Roy Orko | Web Security Insights**  
-https://www.websecurityinsights.my.id/
+A Windows-first desktop builder for creating native Android and iOS WebView applications from an authorized HTTPS website. Configure branding, app identifiers, native features and signing on your own machine—without manually writing the mobile shell.
 
-## Status
-**1.0.0-rc.4 — release candidate.** Native security hardening, store-readiness reports, test and Windows packaging workflows. Stable acceptance requires real-device and owner release evidence.
-PySide6 desktop editor, SQLite project storage, HTTPS domain-control challenge,
-offline branding preview and owner-gated Android/Kotlin source export.
-The Android Build & Signing Manager generates debug APKs and owner-signed release APK/AAB pairs using a configured toolchain. The iOS Build & Signing Manager exports a native Xcode project and a non-secret handoff; a trusted Mac with Xcode 26+ builds an unsigned simulator app or owner-signed archive and IPA. Windows EXE packaging builds a portable application directory and per-user installer in GitHub Actions. These are unsigned release-candidate packages, not a stable release.
+**Developed by [Maloy Roy Orko](https://github.com/Maloyroyorko) | [Web Security Insights](https://www.websecurityinsights.my.id/)**
 
-## Windows EXE and installer
-Download the **windows-release-candidate** artifact from a passing [GitHub Actions workflow](https://github.com/Maloyroyorko/Files2Software/actions), then verify SHA-256. See [Windows installation and build instructions](docs/windows-install.md). No Python installation is needed for the packaged editor.
+[![Windows](https://img.shields.io/badge/Windows-x64-111111)](docs/windows-install.md)
+[![Android](https://img.shields.io/badge/Android-APK%20%7C%20AAB-111111)](docs/android-build.md)
+[![iOS](https://img.shields.io/badge/iOS-Xcode%20%7C%20IPA-111111)](docs/ios-build.md)
+[![License: CC0 1.0](https://img.shields.io/badge/License-CC0%201.0-111111)](LICENSE)
+[![GitHub Actions](https://github.com/Maloyroyorko/Files2Software/actions/workflows/ci.yml/badge.svg)](https://github.com/Maloyroyorko/Files2Software/actions)
 
-## Run locally (Python 3.12)
-```sh
-python -m pip install -r requirements.txt
-python -m unittest discover -v
-python gui.py
+[Download](#download) · [Quick start](#quick-start) · [Features](#features) · [Architecture](#architecture) · [User manual](docs/user-manual.md) · [Security](#security-and-distribution)
+
+## Download
+
+| Package | How to obtain it |
+| --- | --- |
+| Windows setup EXE | [Download RC4 Windows package](https://github.com/Maloyroyorko/Files2Software/actions/runs/52679664855/artifacts/18211916056) |
+| Portable Windows ZIP | Included in the same package |
+| Source code | [Repository](https://github.com/Maloyroyorko/Files2Software) |
+| New builds | [GitHub Actions](https://github.com/Maloyroyorko/Files2Software/actions) |
+
+The current verified Windows package is **1.0.0-rc.4**. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
+
+No Python installation is required to run the packaged desktop editor. Mobile compilation still requires platform-specific tools.
+
+## Features
+
+| Area | Capabilities |
+| --- | --- |
+| Project editor | Local project storage, import, duplication, URL and identity validation |
+| Branding | App name, icon, accent color, welcome message, dark native chrome, offline branding preview |
+| Android | Kotlin/WebView source, debug APK, owner-signed release APK and AAB, certificate inspection and signing continuity |
+| iOS | Swift/UIKit/WKWebView Xcode project, non-secret Mac handoff, simulator build, owner-signed archive and IPA with eligible provisioning |
+| Native UX | Back, Home, Refresh, native menu, accessibility labels, sharing, bookmarks and explicit offline text snapshots |
+| Optional features | Verified deep links, Firebase Cloud Messaging, APNs, native document export and supported file handling |
+| Security | Expiring domain proof, HTTPS and navigation restrictions, scoped build environments, private signing material kept local |
+| Publishing preparation | Privacy and account-deletion links, store-readiness reports, artifact checksums and release evidence |
+
+## Requirements
+
+| Task | Requirements |
+| --- | --- |
+| Desktop editor | Windows x64 package, or Python 3.12 and dependencies for source use |
+| Android compilation | JDK 17, Gradle 8.11.1, Android command-line tools, API 36 and build-tools 36.0.0 |
+| iOS source export | Windows or macOS |
+| iOS compilation | Owner-controlled Mac with Xcode 26+ and matching SDKs |
+| iOS distribution signing | Apple Developer team, valid distribution identity and provisioning |
+| Website | Public HTTPS website under your control, with valid TLS and access to publish a verification file |
+
+## Quick start
+
+1. **Install:** Extract the downloaded Actions artifact. Install using the setup executable or extract the Portable ZIP and run `Web2Native/Web2Native.exe`.
+2. **Configure:** Open **New project**; enter an application name, HTTPS website URL, Android package, iOS bundle, version and build number.
+3. **Customize:** Import your icon, select colors and native features, and save the project.
+4. **Verify:** Choose **Create ownership challenge**. Publish the displayed token at each configured domain's `/.well-known/web2native-verification.txt` endpoint. Select **Verify domains** within 15 minutes.
+5. **Build:** Open the Android or iOS build and signing manager, configure your tools and choose the output type.
+6. **Test:** Check the generated report, verify output hashes, install on your authorized test devices, and review the appropriate store requirements before distribution.
+
+### Android
+
+Use **Android build & signing manager** to select the JDK, Gradle launcher and SDK. Install the required SDK packages and check the tools. Choose **Build debug APK** for testing or use an owner-controlled PKCS12/JKS keystore and **Build signed APK + AAB** for distribution preparation.
+
+### iOS
+
+Use **iOS build & signing manager** to export an Xcode project and non-secret handoff. Transfer it securely to your Mac, reverify domain control, then build in simulator or distribution mode using the Mac runner. Windows does not compile or sign an iOS IPA by itself.
+
+For the full workflow, including example settings, signing, output verification and troubleshooting, see the [user manual](docs/user-manual.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Desktop editor] --> P[Project and branding]
+    P --> V[HTTPS domain verification]
+    V --> T[Native template generator]
+    T --> A[Android local toolchain]
+    T --> M[Owner Mac and Xcode]
+    A --> S[Local Android signing]
+    M --> I[Apple signing via Keychain]
+    S --> O[APK / AAB]
+    I --> J[Archive / IPA]
+    O --> R[Artifact validation]
+    J --> R
 ```
 
-On Linux without a display, set QT_QPA_PLATFORM=offscreen for tests.
-To validate a project JSON without networking, run `python main.py example-project.json`.
+The desktop application uses Python, PySide6 and SQLite. The native shells use Kotlin/Android WebView and Swift/WKWebView. Signing and build jobs run locally; no hosted signing service or automatic store upload is provided.
 
-### Use the editor
-1. Enter the website HTTPS URL, application name, Android and iOS identifiers, and version.
-2. Set branding, optionally import a PNG/JPEG icon and configure **Native features and notifications**. Save the project. The native feature settings include optional verified privacy and account deletion URLs. Export a **store-readiness report** before preparing a submission.
-3. Create an ownership challenge. Place the exact token at the displayed HTTPS path on
-   every configured domain, responding with text/plain, HTTP 200, no redirect.
-4. Verify the domains before the 15-minute challenge expires. Any config edit invalidates proof.
-5. Export Android source, or open **Android build & signing manager**.
-6. Install trusted JDK 17, Gradle 8.11.1 and Android command-line tools; configure their local paths. Accept SDK terms as appropriate in the official tools, then use Install SDK packages and Check tools.
-7. Create an owner PKCS12 keystore (or select an existing PKCS12/JKS), inspect its certificate, and securely back up the key. Re-enter passwords for signing.
-8. Select debug APK or signed release APK + AAB, choose a new output folder, and read the verified artifact report. Always test a generated app before distribution.
+See [system architecture](docs/architecture.md) for data flow and trust boundaries.
 
-### iOS on Windows or macOS
-1. Verify every configured website domain; iOS supports up to 10 App-Bound Domains.
-2. Open **iOS build & signing manager** and export the Xcode project plus handoff.
-3. Transfer the non-secret `handoff.json` to an owner-controlled Mac with this repository and Python dependencies installed. Reverify the domains interactively:
-```sh
-python -m engines.ios.mac_runner /path/to/handoff.json /path/to/simulator-output
+## Run from source
+
+```powershell
+git clone https://github.com/Maloyroyorko/Files2Software.git
+cd Files2Software
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe gui.py
 ```
-4. For an App Store distribution export, configure the owner's certificates, Apple Developer Team and profiles in Xcode and the Mac Keychain. On the Mac, select the distribution mode in the GUI or use:
-```sh
-python -m engines.ios.mac_runner /path/to/handoff.json /path/to/release-output --mode distribution --team ABCDEFGHIJ
+
+To run tests or validate the example configuration:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+.\.venv\Scripts\python.exe main.py example-project.json
 ```
-For manual signing, add `--style manual --profile "Installed profile"`. A signing identity can be selected by certificate SHA-1 fingerprint using `--certificate`. No credentials or profiles are imported into the Windows application. Simulator output is not a device-installable IPA; signed release export is dependent on the owner's Apple setup. No publishing is automated.
 
-See [native features and owner setup](docs/m17-m20.md) for push, domain association files, document export and offline bookmarks. Push provider setup and device testing are required.
+On Linux or macOS, activate the Python environment using `.venv/bin/activate`; on headless systems set `QT_QPA_PLATFORM=offscreen` for GUI tests. See [Windows packaging](docs/windows-install.md) to build the EXE and installer.
 
-A domain-control proof is not a legal rights determination. Only package sites you are authorized
-to publish. The desktop preview shows branding, not a live website.
+## Documentation
 
-See [M21–M30 security and release scope](docs/m21-m30.md), [physical-device matrix](docs/device-test-matrix.md), [requirements](docs/requirements.md), [architecture](docs/architecture.md),
-[security model](docs/threat-model.md), [M04–M09 evidence](docs/m04-m09.md), and [M10–M12](docs/m10-m12.md), [M13–M16](docs/m13-m16.md), and [milestones](docs/milestones.md).
+| Guide | Contents |
+| --- | --- |
+| [User manual](docs/user-manual.md) | End-to-end workflow and troubleshooting |
+| [Windows installation](docs/windows-install.md) | Setup, portable use and packaging |
+| [Android build and signing](docs/android-build.md) | Toolchain, APK/AAB and keystore security |
+| [iOS build and signing](docs/ios-build.md) | Xcode, Mac handoff and provisioning |
+| [Native features](docs/native-features.md) | Push, deep links, files, bookmarks |
+| [Security and publishing](docs/security-and-publishing.md) | Security controls and store preparation |
+| [Device acceptance](docs/device-test-matrix.md) | Physical-device verification |
+| [Release checklist](docs/remaining-release.md) | Signing, verification and publication |
+| [Third-party notices](docs/third-party.md) | Dependency licensing |
+| [Security policy](SECURITY.md) | Responsible reporting |
 
-## Distribution and licensing
-The repository already contains the CC0 1.0 Universal dedication; see LICENSE. Third-party dependencies retain their own licenses.
+## Security and distribution
 
-Repository: https://github.com/Maloyroyorko/Files2Software
+Web2Native Studio is for websites you own or are authorized to package. Domain control is not a legal rights determination. Signing keys and passwords are not stored in project configuration; preserve your signing-key backups.
 
-### Remaining distribution acceptance
-See [owner signing, device verification and release gates](docs/remaining-release.md). Hosted CI virtual-device smoke tests are not physical-device or store approval.
+Desktop tests, Windows installation and Android virtual-device smoke checks have passed for RC4. Native iOS compilation has passed on a prior run; see [CI results](https://github.com/Maloyroyorko/Files2Software/actions) for runtime status. Physical-device acceptance, production signing, license review and per-app store review are separate. Neither the generator nor a successful build guarantees store approval or complete website compatibility.
+
+See [security model](docs/threat-model.md) and [release checklist](docs/remaining-release.md) before distributing an application.
+
+## License and credits
+
+Project source is dedicated under [CC0 1.0 Universal](LICENSE). Third-party libraries and tools retain their respective licenses; see the [notices](docs/third-party.md).
+
+**Maloy Roy Orko | Web Security Insights**
+
+[GitHub](https://github.com/Maloyroyorko) · [Website](https://www.websecurityinsights.my.id/) · [LinkedIn](https://www.linkedin.com/in/maloyroyorko/)

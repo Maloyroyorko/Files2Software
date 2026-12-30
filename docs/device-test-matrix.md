@@ -1,4 +1,4 @@
-# M28 physical-device acceptance
+# Device acceptance checklist
 
 No physical device has been tested in the hosted build jobs. Use only an owner-controlled test website and devices with nonproduction data. Test one older supported and one current Android version and iPhone/iPad if targeting iPad. Record exact app version, SHA-256, handset model, OS, date, tester and observed results; do not capture credentials or private data.
 

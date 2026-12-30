@@ -1,4 +1,4 @@
-# M01 — System architecture
+# System architecture
 
 ```mermaid
 flowchart TD

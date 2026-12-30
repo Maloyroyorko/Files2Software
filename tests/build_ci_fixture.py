@@ -31,7 +31,6 @@ def main():
         assert registry.get(project.config.android_package)==expected
         print(json.dumps({"release_fixture": "APK and AAB signed and verified", "files":list(report["files"])}))
 
-        # Obtain a new synthetic proof before the second build.
         project,proof=verified()
         project=replace(project,branding=Branding(features=MobileFeatures(deep_links=True, files=True,
             firebase_app_id="1:123456789:android:abcdef123456",firebase_sender="123456789",

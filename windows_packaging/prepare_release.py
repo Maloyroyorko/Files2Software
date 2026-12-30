@@ -20,6 +20,7 @@ def copy_notices():
     target.mkdir(exist_ok=True)
     for name in ("LICENSE", "README.md", "SECURITY.md"):
         shutil.copy2(ROOT / name, APP / name)
+    shutil.copytree(ROOT / "docs", APP / "docs", dirs_exist_ok=True)
     shutil.copy2(ROOT / "docs/windows-install.md", APP / "WINDOWS-INSTALL.md")
     shutil.copy2(ROOT / "docs/third-party.md", target / "THIRD-PARTY.md")
     components = []

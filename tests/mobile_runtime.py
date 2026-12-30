@@ -43,7 +43,6 @@ def android_smoke(apk: Path, sdk: Path, package: str):
     run([adb, "start-server"])
     if serial in run([adb, "devices"]).split():
         raise RuntimeError("Refusing to reuse an existing device")
-    # Keep the process owned by this same Python step, not a previous shell step.
     with tempfile.TemporaryDirectory(prefix="w2n-ci-avd-") as root, tempfile.TemporaryFile() as log:
         env = dict(os.environ)
         avd_home = Path(root) / "avd"
@@ -52,7 +51,6 @@ def android_smoke(apk: Path, sdk: Path, package: str):
                    ANDROID_HOME=str(sdk), ANDROID_SDK_ROOT=str(sdk))
         manager = sdk / "cmdline-tools" / "latest" / "bin" / "avdmanager"
         emulator_bin = sdk / "emulator" / "emulator"
-        # Isolated directory and identical environment for AVD creation and launch.
         run([manager, "create", "avd", "-n", "w2n-ci", "-k",
              "system-images;android-35;google_apis;x86_64", "-p",
              avd_home / "w2n-ci.avd", "--force"], timeout=120, env=env, input_data=b"no\n")
