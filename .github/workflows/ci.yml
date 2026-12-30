@@ -50,7 +50,7 @@ jobs:
           gradle-version: '8.11.1'
       - run: python -m pip install -r requirements.txt
       - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
-      - name: Boot CI-owned Android emulator
+      - name: Prepare CI-owned Android emulator
         shell: bash
         run: |
           set -euo pipefail
@@ -58,13 +58,10 @@ jobs:
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-35;google_apis;x86_64"
           printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n w2n-ci -k "system-images;android-35;google_apis;x86_64" --force
-          "$ANDROID_HOME/emulator/emulator" -avd w2n-ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/w2n-emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -accel-check
       - run: python -m tests.build_ci_fixture
         env:
           W2N_CI_EMULATOR: '1'
-      - name: Shut down CI emulator
-        if: always()
-        run: '"$ANDROID_HOME/platform-tools/adb" -s emulator-5554 emu kill || true'
 
   ios-source:
     runs-on: macos-26

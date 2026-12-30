@@ -5,12 +5,24 @@ import os
 from pathlib import Path
 import plistlib
 import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
 def run(args, timeout=60):
     result = subprocess.run([str(x) for x in args], check=True, capture_output=True, timeout=timeout)
     return result.stdout.decode(errors="replace")
+
+def retry(operation, *, attempts, delay, description):
+    last = None
+    for index in range(attempts):
+        try:
+            return operation()
+        except (subprocess.SubprocessError, OSError, RuntimeError, ET.ParseError) as error:
+            last = error
+            if index + 1 < attempts:
+                time.sleep(delay)
+    raise RuntimeError(description) from last
 
 def android_smoke(apk: Path, sdk: Path, package: str):
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("W2N_CI_EMULATOR") != "1":
@@ -19,46 +31,76 @@ def android_smoke(apk: Path, sdk: Path, package: str):
         raise RuntimeError("Only the synthetic fixture is permitted")
     adb = sdk / "platform-tools" / "adb"
     serial = "emulator-5554"
-    def command(*args, timeout=60):
+    def command(*args, timeout=30):
         return run([adb, "-s", serial, *args], timeout)
-    deadline = time.monotonic() + 300
-    while time.monotonic() < deadline:
+    def ready():
+        if not (command("shell", "getprop", "ro.boot.qemu", timeout=10).strip() == "1" or
+                command("shell", "getprop", "ro.kernel.qemu", timeout=10).strip() == "1"):
+            raise RuntimeError("Expected CI virtual device")
+        if command("shell", "getprop", "sys.boot_completed", timeout=10).strip() != "1":
+            raise RuntimeError("Android boot pending")
+        command("shell", "pm", "path", "android", timeout=10)
+    run([adb, "start-server"])
+    if serial in run([adb, "devices"]).split():
+        raise RuntimeError("Refusing to reuse an existing device")
+    # Keep the process owned by this same Python step, not a previous shell step.
+    with tempfile.TemporaryFile() as log:
+        emulator = subprocess.Popen([str(sdk / "emulator" / "emulator"), "-avd", "w2n-ci",
+            "-port", "5554", "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot",
+            "-gpu", "swiftshader_indirect", "-accel", "on", "-memory", "2048"],
+            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         try:
-            if (command("shell", "getprop", "ro.boot.qemu").strip() == "1" or command("shell", "getprop", "ro.kernel.qemu").strip() == "1") and command("shell", "getprop", "sys.boot_completed").strip() == "1":
-                break
-        except (subprocess.SubprocessError, OSError):
-            pass
-        time.sleep(5)
-    else:
-        raise RuntimeError("CI emulator did not finish booting")
-    command("shell", "input", "keyevent", "82")
-    command("install", "-r", apk, timeout=120)
-    activity = package + "/studio.web2native.shell.MainActivity"
-    try:
-        def launch():
-            result = command("shell", "am", "start", "-W", "-n", activity)
-            if "Status: ok" not in result or not command("shell", "pidof", package).strip():
-                raise RuntimeError("Android fixture did not launch")
-        launch()
-        found = set()
-        for _ in range(5):
-            time.sleep(3)
-            command("shell", "uiautomator", "dump", "/sdcard/w2n-ci-ui.xml")
-            document = ET.fromstring(command("shell", "cat", "/sdcard/w2n-ci-ui.xml"))
-            found = {value for node in document.iter("node") for value in (node.get("text"), node.get("content-desc"))}
-            if {"Back", "Home", "Refresh", "More"}.issubset(found):
-                break
-        else:
-            raise RuntimeError("Native toolbar controls not found on Android emulator")
-        command("shell", "input", "keyevent", "KEYCODE_HOME")
-        launch()
-        with apk.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        print(json.dumps({"platform":"android","environment":"CI emulator","physical_device":False,
-                          "apk_sha256":digest,"install":"pass","launch":"pass",
-                          "native_toolbar":"pass","resume":"pass"}), flush=True)
-    finally:
-        command("uninstall", package)
+            deadline = time.monotonic() + 420
+            while time.monotonic() < deadline:
+                if emulator.poll() is not None:
+                    raise RuntimeError(f"CI emulator exited with code {emulator.returncode}")
+                try:
+                    ready()
+                    break
+                except (subprocess.SubprocessError, OSError, RuntimeError):
+                    time.sleep(5)
+            else:
+                raise RuntimeError("CI emulator did not finish booting")
+            command("shell", "input", "keyevent", "82")
+            if "Success" not in command("install", "-r", apk, timeout=120):
+                raise RuntimeError("Android fixture installation did not succeed")
+            activity = package + "/studio.web2native.shell.MainActivity"
+            try:
+                def launch():
+                    result = command("shell", "am", "start", "-W", "-n", activity)
+                    if "Status: ok" not in result or not command("shell", "pidof", package).strip():
+                        raise RuntimeError("Android fixture did not launch")
+                launch()
+                def toolbar():
+                    command("shell", "uiautomator", "dump", "/sdcard/w2n-ci-ui.xml")
+                    document = ET.fromstring(command("shell", "cat", "/sdcard/w2n-ci-ui.xml"))
+                    found = {value.casefold() for node in document.iter("node")
+                             for value in (node.get("text"), node.get("content-desc")) if value}
+                    if not {"back", "home", "refresh", "more"}.issubset(found):
+                        raise RuntimeError("Native toolbar controls not found on Android emulator")
+                retry(toolbar, attempts=6, delay=3, description="Native toolbar check failed")
+                command("shell", "input", "keyevent", "KEYCODE_HOME")
+                launch()
+                with apk.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                print(json.dumps({"platform":"android","environment":"CI emulator","physical_device":False,
+                                  "apk_sha256":digest,"install":"pass","launch":"pass",
+                                  "native_toolbar":"pass","resume":"pass"}), flush=True)
+            finally:
+                command("uninstall", package)
+        except Exception:
+            log.seek(0, os.SEEK_END)
+            log.seek(max(0, log.tell() - 16000))
+            print("CI emulator diagnostics:", log.read().decode(errors="replace"), flush=True)
+            raise
+        finally:
+            if emulator.poll() is None:
+                emulator.terminate()
+                try:
+                    emulator.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    emulator.kill()
+                    emulator.wait(timeout=20)
 
 def ios_smoke(app: Path):
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("W2N_CI_SIMULATOR") != "1":
@@ -68,7 +110,7 @@ def ios_smoke(app: Path):
         raise RuntimeError("Only the synthetic fixture is permitted")
     simctl = ["/usr/bin/xcrun", "simctl"]
     devices = json.loads(run(simctl + ["list", "devices", "available", "-j"]))["devices"]
-    options = [item for runtime, entries in devices.items() if ".iOS-" in runtime
+    options = [item for runtime, entries in sorted(devices.items(), reverse=True) if ".iOS-" in runtime
                for item in entries if item.get("isAvailable", False) and item["name"].startswith("iPhone")]
     if not options:
         raise RuntimeError("No available iPhone simulator on CI runner")
@@ -77,24 +119,31 @@ def ios_smoke(app: Path):
     started = device["state"] != "Booted"
     def command(*args, timeout=60):
         return run(simctl + list(args), timeout)
-    if started:
-        command("boot", udid, timeout=120)
+    installed = False
     try:
-        command("bootstatus", udid, "-b", timeout=300)
-        # Ad-hoc signature is only for the temporary simulator fixture, not distribution.
+        if started:
+            command("boot", udid, timeout=120)
+        # bootstatus can wait on setup services unrelated to application launch.
+        # Require successful installation and two actual launches instead of accepting boot status alone.
         run(["/usr/bin/codesign", "--force", "--sign", "-", app])
-        command("install", udid, app, timeout=120)
-        try:
-            for _ in range(2):
-                result = command("launch", udid, bundle)
-                if not result.strip().startswith(bundle + ":"):
-                    raise RuntimeError("iOS fixture did not launch")
-                time.sleep(8)
-                command("terminate", udid, bundle)
-            print(json.dumps({"platform":"ios","environment":"CI simulator","physical_device":False,
-                              "device":device["name"],"install":"pass","launch":"pass","relaunch":"pass"}), flush=True)
-        finally:
-            command("uninstall", udid, bundle)
+        retry(lambda: command("install", udid, app, timeout=45),
+              attempts=8, delay=10, description="CI simulator never became ready for installation")
+        installed = True
+        def launch():
+            result = command("launch", udid, bundle, timeout=45)
+            if not result.strip().startswith(bundle + ":"):
+                raise RuntimeError("iOS fixture did not launch")
+        for _ in range(2):
+            retry(launch, attempts=3, delay=5, description="iOS fixture launch failed")
+            time.sleep(8)
+            command("terminate", udid, bundle)
+        print(json.dumps({"platform":"ios","environment":"CI simulator","physical_device":False,
+                          "device":device["name"],"install":"pass","launch":"pass","relaunch":"pass"}), flush=True)
+    except Exception:
+        print("CI simulator diagnostics:", command("list", "devices", timeout=20), flush=True)
+        raise
     finally:
+        if installed:
+            command("uninstall", udid, bundle)
         if started:
             command("shutdown", udid)

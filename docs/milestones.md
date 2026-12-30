@@ -30,6 +30,6 @@
 | M25 | Google Play compliance | Implemented API 36 preflight, native privacy/deletion links, and Play checklist; per-app review pending |
 | M26 | Unit/integration tests | Implemented release-candidate regression tests and cross-platform build workflow; see CI |
 | M27 | Security regression | Implemented defensive regression tests, fail-closed release checks; no independent penetration-test certification |
-| M28 | Real-device E2E | Acceptance matrix, artifact-bound evidence helper and CI virtual-device launch smoke implemented; actual physical-device execution blocked pending owner devices and signed test artifacts |
+| M28 | Real-device E2E | Acceptance matrix, artifact-bound evidence helper and CI virtual-device launch smoke implemented (RC2 startup failed; RC3 startup recovery pending verification); actual physical-device execution blocked pending owner devices and signed test artifacts |
 | M29 | EXE/installer/docs | Portable Windows EXE and per-user installer, hosted install smoke passed for RC1; RC2 adds package inventory verification and optional owner signing |
-| M30 | Release 1.0.0 | 1.0.0-rc.2 candidate prepared; draft prerelease gated by CI, stable publication gated on physical-device, license and owner approval |
+| M30 | Release 1.0.0 | 1.0.0-rc.3 candidate prepared; draft prerelease gated by CI, stable publication gated on physical-device, license and owner approval |
