@@ -13,6 +13,7 @@ Credit: Maloy Roy Orko | Web Security Insights. Release candidate snapshot.
 | Signing credential handling | No saved passwords; transient per-process key tool environment, local owner keys and certificate continuity | Windows ACLs, backup, secure local machine; Apple Keychain owner setup |
 | Artifact substitution | APK/AAB signature verification; IPA identity/signature/profile checks; build hashes and candidate evidence | Physical-device tests, intended distribution signing and independently reviewed provenance |
 | Noncompliant release | Privacy/deletion links, store-readiness report and stable publication deny gate | Each app's policies, content, owner declarations and submitted store review |
+| Screen customization | Strict enum/color/text validation, finite generated geometry, locally normalized logo, plain native text, bounded dismissible overlays | Device accessibility and lifecycle testing |
 | Supply chain | Direct dependency versions, fresh generated source; build inventories and checksums | Exact transitive dependency/license audit and release signing |
 
 This is a working threat model, not a completed independent security audit, MASVS certification or absolute security guarantee. The WebView domain policy does not control every network path; trust the websites being wrapped and their scripts and dependencies. A local adversary with the same user privileges can change tools and application data. Do not ship owner keys, tokens or signing passwords.

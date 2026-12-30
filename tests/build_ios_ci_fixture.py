@@ -2,6 +2,7 @@
 from pathlib import Path
 from dataclasses import replace
 from desktop.core.projects import Branding, MobileFeatures
+from desktop.core.screens import ScreenDesign
 import tempfile
 import os
 from tests.test_ios import verified
@@ -10,6 +11,7 @@ from engines.ios.exporter import export_ios
 
 def main():
     project,proof=verified()
+    project=replace(project,branding=Branding(screens=ScreenDesign(farewell=True,show_identifier=True,social="@fixture",startup_style="shimmer",loading_style="grid",farewell_style="diamond")))
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         report=build_ios(project,proof,root/"simulator")

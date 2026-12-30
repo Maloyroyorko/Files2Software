@@ -3,6 +3,7 @@ import json
 import os
 from dataclasses import replace
 from desktop.core.projects import Branding, MobileFeatures
+from desktop.core.screens import ScreenDesign
 import secrets
 import subprocess
 from unittest.mock import patch
@@ -19,6 +20,7 @@ def main():
     tools=AndroidToolchain(Path(jdk),Path(gradle),Path(sdk))
     tools.validate()
     project,proof=verified()
+    project=replace(project,branding=Branding(screens=ScreenDesign(farewell=True,show_identifier=True,social="@fixture",startup_style="shimmer",loading_style="grid",farewell_style="diamond")))
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         password=secrets.token_hex(24)

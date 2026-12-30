@@ -26,6 +26,8 @@ class MainActivity : Activity() {
     private lateinit var initialUrl: String
     private var failed = false
     private lateinit var features: JSONObject
+    private lateinit var brandScreen: BrandScreen
+    private var initialNavigation = true
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var chooserPage: String? = null
     private var chooserTypes: Set<String> = emptySet()
@@ -90,7 +92,7 @@ class MainActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val allowed = policy.permits(request.url.toString())
-                if (!allowed && request.isForMainFrame) status.text = "Navigation blocked by domain policy"
+                if (!allowed && request.isForMainFrame) { brandScreen.hideLoading(); status.text = "Navigation blocked by domain policy" }
                 return !allowed
             }
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -103,17 +105,22 @@ class MainActivity : Activity() {
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
                 handler.cancel()
                 failed = true
+                brandScreen.hideLoading()
                 status.text = "Secure connection could not be verified"
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) { failed = true; status.text = "Page unavailable. Check connection and retry." }
+                if (request.isForMainFrame) { failed = true; brandScreen.hideLoading(); status.text = "Page unavailable. Check connection and retry." }
             }
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 chooser?.onReceiveValue(null); chooser = null; chooserPage = null; chooserTypes = emptySet()
-                if (!policy.permits(url)) { failed = true; view.stopLoading(); status.text = "Navigation blocked" }
-                else { failed = false; status.text = "Loading…" }
+                if (!policy.permits(url)) { failed = true; view.stopLoading(); brandScreen.hideLoading(); status.text = "Navigation blocked" }
+                else {
+                    failed = false; status.text = "Loading…"
+                    if (initialNavigation) initialNavigation = false else brandScreen.showLoading("loading")
+                }
             }
             override fun onPageFinished(view: WebView, url: String) {
+                if (failed) brandScreen.hideLoading() else brandScreen.finishLoading()
                 if (policy.permits(url) && !failed) status.text = ""
             }
         }
@@ -150,8 +157,10 @@ class MainActivity : Activity() {
         root.addView(controls)
         root.addView(status)
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(root)
-        root.setOnApplyWindowInsetsListener { view, insets ->
+        val host = FrameLayout(this).apply { addView(root, FrameLayout.LayoutParams(-1,-1)) }
+        brandScreen = BrandScreen(this, config, host)
+        setContentView(host)
+        host.setOnApplyWindowInsetsListener { view, insets ->
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -161,7 +170,9 @@ class MainActivity : Activity() {
             }
             insets
         }
-        root.requestApplyInsets()
+        host.requestApplyInsets()
+        if (brandScreen.enabled("startup")) brandScreen.showLoading("startup")
+        else brandScreen.showLoading("loading")
         if (policy.permits(initialUrl)) web.loadUrl(link(intent) ?: initialUrl)
         else status.text = "Invalid project URL"
     }
@@ -194,6 +205,7 @@ class MainActivity : Activity() {
             val url = features.optString(key)
             if (policy.permits(url)) actions.add(title to { web.loadUrl(url) })
         }
+        if (brandScreen.enabled("farewell")) actions.add("Close app" to { brandScreen.farewell() })
         actions.add("Clear local browsing data" to { confirmClear() })
         if (enabled("sharing")) actions.add("Share page link" to { safePage()?.let {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, it) }, "Share link"))
@@ -343,9 +355,13 @@ class MainActivity : Activity() {
     }
     @Deprecated("Legacy back handling")
     override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+        if (::brandScreen.isInitialized && brandScreen.dismissFarewell()) return
+        if (::web.isInitialized && web.canGoBack()) web.goBack()
+        else if (::brandScreen.isInitialized && brandScreen.enabled("farewell")) brandScreen.farewell()
+        else super.onBackPressed()
     }
     override fun onDestroy() {
+        if (::brandScreen.isInitialized) brandScreen.clear()
         chooser?.onReceiveValue(null); chooser = null; pendingBytes = null
         if (::web.isInitialized) {
             web.stopLoading()

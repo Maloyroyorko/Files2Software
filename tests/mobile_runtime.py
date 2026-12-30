@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import tempfile
 import time
@@ -91,13 +92,30 @@ def android_smoke(apk: Path, sdk: Path, package: str):
                     if not {"back", "home", "refresh", "more"}.issubset(found):
                         raise RuntimeError("Native toolbar controls not found on Android emulator")
                 retry(toolbar, attempts=6, delay=3, description="Native toolbar check failed")
+                def tap(label):
+                    def find():
+                        command("shell", "uiautomator", "dump", "/sdcard/w2n-ci-ui.xml")
+                        document=ET.fromstring(command("shell", "cat", "/sdcard/w2n-ci-ui.xml"))
+                        for node in document.iter("node"):
+                            if any((node.get(key) or "").casefold()==label.casefold() for key in ("text","content-desc")):
+                                points=re.findall(r"\d+",node.get("bounds",""))
+                                if len(points)==4:
+                                    x,y,r,b=map(int,points)
+                                    return (x+r)//2,(y+b)//2
+                        raise RuntimeError("Expected fixture control not visible")
+                    x,y=retry(find,attempts=5,delay=2,description="Fixture screen control missing: "+label)
+                    command("shell","input","tap",x,y)
+                tap("More")
+                tap("Close app")
+                tap("Stay")
+                retry(toolbar, attempts=6, delay=3, description="Toolbar not restored after farewell")
                 command("shell", "input", "keyevent", "KEYCODE_HOME")
                 launch()
                 with apk.open("rb") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 print(json.dumps({"platform":"android","environment":"CI emulator","physical_device":False,
                                   "apk_sha256":digest,"install":"pass","launch":"pass",
-                                  "native_toolbar":"pass","resume":"pass"}), flush=True)
+                                  "native_toolbar":"pass","farewell_stay":"pass","resume":"pass"}), flush=True)
             finally:
                 command("uninstall", package)
         except Exception:

@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from desktop.core.config import ProjectConfig
 from desktop.version import VERSION
 from desktop.core.projects import ProjectStore, Branding, MobileFeatures
+from desktop.core.screens import ScreenDesign
 from desktop.core.assets import normalize_icon, MAX_IMAGE_BYTES
 from desktop.core.ownership import OwnershipSession, PATH
 from engines.android.exporter import export_android
@@ -38,6 +39,7 @@ class Window(QMainWindow):
         self.proof = None
         self.icon_bytes = None
         self.mobile_features = MobileFeatures()
+        self.screen_design = ScreenDesign()
         self.setWindowTitle(f"Web2Native Studio {VERSION} | Files2Software")
         self.resize(1180, 780)
         root = QWidget()
@@ -81,6 +83,7 @@ class Window(QMainWindow):
         clear = QPushButton("Clear icon"); clear.clicked.connect(self.clear_icon)
         iconrow.addWidget(icon); iconrow.addWidget(clear); bform.addRow("App icon", iconrow)
         features = QPushButton("Native features and notifications"); features.clicked.connect(self.edit_features); bform.addRow(features)
+        screens = QPushButton("Loading & farewell screen designer"); screens.clicked.connect(self.edit_screens); bform.addRow(screens)
         content.addWidget(brand)
         actions = QHBoxLayout()
         save = QPushButton("Save project"); save.setObjectName("Primary"); save.clicked.connect(self.save)
@@ -183,8 +186,17 @@ class Window(QMainWindow):
                 QMessageBox.warning(dialog, "Invalid features", str(error))
         buttons.accepted.connect(accept); form.addRow(buttons); dialog.exec()
 
+    def edit_screens(self):
+        from desktop.ui.screens import ScreenEditor
+        dlg = ScreenEditor(self, self.screen_design, self.icon_bytes, self.fields["app_name"].text(), self.fields["android_package"].text(), self.fields["version_name"].text(), self.splash.text(), self.fields["ios_bundle"].text())
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self.screen_design = dlg.design
+            self.splash.setText(dlg.welcome)
+            self.edited()
+        dlg.deleteLater()
+
     def branding(self):
-        return Branding(accent=self.accent.text(), splash=self.splash.text(), dark=self.dark.isChecked(), features=self.mobile_features)
+        return Branding(accent=self.accent.text(), splash=self.splash.text(), dark=self.dark.isChecked(), features=self.mobile_features, screens=self.screen_design)
 
     def reload(self):
         self.projects.clear()
@@ -197,6 +209,7 @@ class Window(QMainWindow):
             field.setText(", ".join(value) if key == "allowed_domains" else str(value))
         self.build.setValue(config.build_number)
         self.mobile_features = brand.features
+        self.screen_design = brand.screens
         self.accent.setText(brand.accent); self.splash.setText(brand.splash); self.dark.setChecked(brand.dark)
         self.icon_bytes = icon
         self.edited(); self.update_preview()
@@ -207,6 +220,7 @@ class Window(QMainWindow):
         self.fields["version_name"].setText("1.0.0")
         self.build.setValue(1)
         self.mobile_features = MobileFeatures()
+        self.screen_design = ScreenDesign()
         self.accent.setText("#222222"); self.splash.setText("Welcome"); self.dark.setChecked(False)
         self.icon_bytes = None; self.edited(); self.update_preview()
 

@@ -1,5 +1,6 @@
 """Export Kotlin Android source from a verified project."""
 import json
+from desktop.core.screens import native_screens
 from desktop.core.compliance import validate_policy_links, write_report
 from pathlib import Path
 import shutil
@@ -80,7 +81,7 @@ android {{
         assets.mkdir()
         (assets / "project.json").write_text(json.dumps({
             "website_url": config.website_url, "domains": config.navigation_domains,
-            **project.branding.model_dump()
+            **project.branding.model_dump(), "screens": native_screens(project, "android"), "app_name": config.app_name
         }, ensure_ascii=True, indent=2), encoding="utf-8")
         values = src / "res/values"
         values.mkdir(parents=True, exist_ok=True)

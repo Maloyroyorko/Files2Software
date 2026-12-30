@@ -61,3 +61,24 @@ class GuiTests(unittest.TestCase):
             dialog.close()
             dialog.deleteLater()
             app.processEvents()
+
+    def test_screen_designer_live_preview(self):
+        from desktop.core.screens import ScreenDesign, STYLES
+        from desktop.ui.screens import ScreenEditor
+        dialog=ScreenEditor(None,ScreenDesign(),None,"Fixture","com.example.android","1.0.0","Welcome","com.example.ios")
+        dialog.show()
+        for style in range(len(STYLES)):
+            dialog.fields["startup_style"].setCurrentIndex(style)
+            APP.processEvents()
+            self.assertFalse(dialog.preview.grab().isNull())
+        dialog.platform.setCurrentIndex(1)
+        dialog.fields["social"].setText("@owner")
+        dialog.fields["farewell"].setChecked(True)
+        dialog.mode.setCurrentIndex(2)
+        APP.processEvents()
+        self.assertEqual(dialog.preview.identifier,"com.example.ios")
+        self.assertEqual(dialog.value().social,"@owner")
+        self.assertTrue(dialog.value().farewell)
+        dialog.close()
+        dialog.deleteLater()
+        APP.processEvents()

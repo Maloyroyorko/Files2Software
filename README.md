@@ -23,7 +23,7 @@ A Windows-first desktop builder for creating native Android and iOS WebView appl
 | Source code | [Repository](https://github.com/Maloyroyorko/Files2Software) |
 | New builds | [GitHub Actions](https://github.com/Maloyroyorko/Files2Software/actions) |
 
-The current verified Windows package is **1.0.0-rc.4**. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
+The linked verified Windows package is **1.0.0-rc.4**. RC5 adds the screen designer; see the latest Actions build for its Windows package. Actions artifacts may expire and require a GitHub login. The package includes a SHA-256 manifest; verify the downloaded files before use. It is unsigned; do not bypass operating-system security warnings.
 
 No Python installation is required to run the packaged desktop editor. Mobile compilation still requires platform-specific tools.
 
@@ -32,7 +32,7 @@ No Python installation is required to run the packaged desktop editor. Mobile co
 | Area | Capabilities |
 | --- | --- |
 | Project editor | Local project storage, import, duplication, URL and identity validation |
-| Branding | App name, icon, accent color, welcome message, dark native chrome, offline branding preview |
+| Branding | App name, icon, accent color, dark native chrome, opening/loading/farewell screen designer and 15 animation styles |
 | Android | Kotlin/WebView source, debug APK, owner-signed release APK and AAB, certificate inspection and signing continuity |
 | iOS | Swift/UIKit/WKWebView Xcode project, non-secret Mac handoff, simulator build, owner-signed archive and IPA with eligible provisioning |
 | Native UX | Back, Home, Refresh, native menu, accessibility labels, sharing, bookmarks and explicit offline text snapshots |
@@ -55,7 +55,7 @@ No Python installation is required to run the packaged desktop editor. Mobile co
 
 1. **Install:** Extract the downloaded Actions artifact. Install using the setup executable or extract the Portable ZIP and run `Web2Native/Web2Native.exe`.
 2. **Configure:** Open **New project**; enter an application name, HTTPS website URL, Android package, iOS bundle, version and build number.
-3. **Customize:** Import your icon, select colors and native features, and save the project.
+3. **Customize:** Import your icon, select colors and native features, customize opening/loading/farewell screens with 15 animation styles and save the project.
 4. **Verify:** Choose **Create ownership challenge**. Publish the displayed token at each configured domain's `/.well-known/web2native-verification.txt` endpoint. Select **Verify domains** within 15 minutes.
 5. **Build:** Open the Android or iOS build and signing manager, configure your tools and choose the output type.
 6. **Test:** Check the generated report, verify output hashes, install on your authorized test devices, and review the appropriate store requirements before distribution.
@@ -119,6 +119,7 @@ On Linux or macOS, activate the Python environment using `.venv/bin/activate`; o
 | [Android build and signing](docs/android-build.md) | Toolchain, APK/AAB and keystore security |
 | [iOS build and signing](docs/ios-build.md) | Xcode, Mac handoff and provisioning |
 | [Native features](docs/native-features.md) | Push, deep links, files, bookmarks |
+| [Screen designer](docs/branding-screens.md) | Opening/loading/farewell, social handles and 15 animated presets |
 | [Security and publishing](docs/security-and-publishing.md) | Security controls and store preparation |
 | [Device acceptance](docs/device-test-matrix.md) | Physical-device verification |
 | [Release checklist](docs/remaining-release.md) | Signing, verification and publication |

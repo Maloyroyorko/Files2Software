@@ -12,6 +12,13 @@ struct MobileFeatures: Decodable {
     let deletion_url: String?
 }
 
+struct ScreenConfiguration: Decodable {
+    let startup, loading, farewell, show_logo, show_identifier, show_version, animate: Bool
+    let startup_style, loading_style, farewell_style, background, foreground: String
+    let loading_text, farewell_text, social, app_name, identifier, version: String
+    let frames: [String: [[[Double]]]]
+}
+
 struct AppConfiguration: Decodable {
     let website_url: String
     let domains: [String]
@@ -19,6 +26,7 @@ struct AppConfiguration: Decodable {
     let splash: String
     let dark: Bool
     let features: MobileFeatures?
+    let screens: ScreenConfiguration?
 
     static func load() -> Self? {
         guard let url = Bundle.main.url(forResource: "ProjectConfig", withExtension: "json"),
@@ -35,6 +43,13 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private let status = UILabel()
     private var failed = false
     private var features: MobileFeatures?
+    private var screenConfig: ScreenConfiguration?
+    private var startupMessage = ""
+    private var screenOverlay: UIView?
+    private var screenMode = ""
+    private var screenStart = Date().timeIntervalSinceReferenceDate
+    private var screenTimeout: DispatchWorkItem?
+    private var initialNavigation = true
     private struct SavedPage: Codable { let url: String; let text: String }
     private var exported: URL?
     private var downloading = false
@@ -73,6 +88,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         guard policy.permits(url) else { showUnavailable(); return }
         home = url
         features = config.features
+        screenConfig = config.screens
+        startupMessage = config.splash
         overrideUserInterfaceStyle = config.dark ? .dark : .light
 
         let settings = WKWebViewConfiguration()
@@ -120,9 +137,97 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor)
         ])
+        if screenConfig?.startup == true { showScreen("startup") }
+        else if screenConfig?.loading == true { showScreen("loading") }
         browser.load(URLRequest(url: url))
     }
 
+    private func clearScreen() {
+        screenTimeout?.cancel(); screenTimeout = nil
+        screenOverlay?.removeFromSuperview(); screenOverlay = nil
+        screenMode = ""
+    }
+    private func finishLoading() {
+        if screenMode == "startup" {
+            screenTimeout?.cancel()
+            let timeout = DispatchWorkItem { [weak self] in self?.hideLoading() }
+            screenTimeout = timeout
+            DispatchQueue.main.asyncAfter(deadline: .now() + min(0.65,max(0,0.65 - (Date().timeIntervalSinceReferenceDate - screenStart))), execute: timeout)
+        } else { hideLoading() }
+    }
+    private func hideLoading() {
+        if screenMode != "farewell" { clearScreen() }
+    }
+    private func showScreen(_ mode: String) {
+        guard let design = screenConfig,
+              mode == "startup" && design.startup || mode == "loading" && design.loading || mode == "farewell" && design.farewell,
+              screenMode != "farewell" else { return }
+        clearScreen()
+        screenMode = mode
+        screenStart = Date().timeIntervalSinceReferenceDate
+        let overlay = UIScrollView()
+        overlay.backgroundColor = color(design.background)
+        overlay.translatesAutoresizingMaskIntoConstraints = false
+        overlay.accessibilityViewIsModal = true
+        let stack = UIStackView()
+        stack.axis = .vertical; stack.alignment = .center; stack.spacing = 12
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        overlay.addSubview(stack)
+        view.addSubview(overlay)
+        NSLayoutConstraint.activate([
+            overlay.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            overlay.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            overlay.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            stack.leadingAnchor.constraint(equalTo: overlay.contentLayoutGuide.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: overlay.contentLayoutGuide.trailingAnchor, constant: -24),
+            stack.widthAnchor.constraint(equalTo: overlay.frameLayoutGuide.widthAnchor, constant: -48),
+            stack.topAnchor.constraint(equalTo: overlay.contentLayoutGuide.topAnchor, constant: 24),
+            stack.bottomAnchor.constraint(equalTo: overlay.contentLayoutGuide.bottomAnchor, constant: -24)
+        ])
+        let ink = color(design.foreground)
+        func label(_ text: String, _ style: UIFont.TextStyle) {
+            guard !text.isEmpty else { return }
+            let item = UILabel()
+            item.text = text; item.textColor = ink; item.textAlignment = .center
+            item.font = .preferredFont(forTextStyle: style); item.adjustsFontForContentSizeCategory = true
+            item.numberOfLines = 0
+            stack.addArrangedSubview(item)
+            item.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor).isActive = true
+        }
+        if design.show_logo, let photo = UIImage(named: "BrandLogo") {
+            let logo = UIImageView(image: photo); logo.contentMode = .scaleAspectFit
+            logo.accessibilityLabel = "App logo"; logo.isAccessibilityElement = true
+            stack.addArrangedSubview(logo)
+            logo.widthAnchor.constraint(equalToConstant: 80).isActive = true
+            logo.heightAnchor.constraint(equalToConstant: 80).isActive = true
+        }
+        label(design.app_name, .title2)
+        label(mode == "startup" ? startupMessage : mode == "farewell" ? design.farewell_text : design.loading_text, .body)
+        let style = mode == "startup" ? design.startup_style : mode == "farewell" ? design.farewell_style : design.loading_style
+        if let frames = design.frames[style], frames.count == 24 {
+            let animator = BrandAnimation(frames: frames, ink: ink, motion: design.animate && !UIAccessibility.isReduceMotionEnabled)
+            stack.addArrangedSubview(animator)
+            animator.widthAnchor.constraint(equalToConstant: 100).isActive = true
+            animator.heightAnchor.constraint(equalToConstant: 100).isActive = true
+        }
+        if design.show_identifier { label(design.identifier, .footnote) }
+        if design.show_version { label(design.version, .footnote) }
+        label(design.social, .caption1)
+        let button = UIButton(type: .system)
+        button.setTitle(mode == "farewell" ? "Continue using app" : "Continue", for: .normal)
+        button.setTitleColor(ink, for: .normal)
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
+        button.addAction(UIAction { [weak self] _ in self?.clearScreen() }, for: .touchUpInside)
+        stack.addArrangedSubview(button)
+        if mode == "farewell" { label("Use your device’s Home gesture to leave the app.", .footnote) }
+        screenOverlay = overlay
+        if mode != "farewell" {
+            let timeout = DispatchWorkItem { [weak self] in self?.hideLoading() }
+            screenTimeout = timeout
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: timeout)
+        }
+    }
     private func showUnavailable() {
         status.text = "Invalid app configuration"
         status.translatesAutoresizingMaskIntoConstraints = false
@@ -196,6 +301,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                 choices.append((label, { [weak self] in self?.web?.load(URLRequest(url: url)) }))
             }
         }
+        if screenConfig?.farewell == true { choices.append(("Farewell", { [weak self] in self?.showScreen("farewell") })) }
         choices.append(("Clear local browsing data", { [weak self] in self?.clearLocalData() }))
         if features?.sharing == true { choices.append(("Share page link", { [weak self] in
             guard let self = self, let url = self.safePage() else { return }
@@ -351,6 +457,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         // Deny new windows, non-HTTPS URLs and unverified hosts in all frame navigations.
         guard navigationAction.targetFrame != nil, policy.permits(navigationAction.request.url) else {
+            hideLoading()
             status.text = "Navigation blocked by domain policy"
             decisionHandler(.cancel)
             return
@@ -369,6 +476,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             return
         }
         guard policy.permits(navigationResponse.response.url), navigationResponse.canShowMIMEType else {
+            hideLoading()
             status.text = "Response blocked by domain policy"
             decisionHandler(.cancel)
             return
@@ -379,20 +487,24 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         failed = false
         status.text = "Loading…"
+        if initialNavigation { initialNavigation = false } else { showScreen("loading") }
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if !failed { status.text = "" }
+        if failed { hideLoading() } else { finishLoading(); status.text = "" }
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         failed = true
+        hideLoading()
         status.text = "Page unavailable. Check your connection and retry."
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         failed = true
+        hideLoading()
         status.text = "Page unavailable. Check your connection and retry."
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         failed = true
+        hideLoading()
         status.text = "Web content stopped. Tap Refresh to retry."
     }
     // No custom server-trust handling, script message handlers or file loading.
@@ -416,5 +528,42 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)
+    }
+}
+
+private final class BrandAnimation: UIView {
+    private let frames: [[[Double]]]
+    private let ink: UIColor
+    private let motion: Bool
+    private var index = 0
+    private var timer: Timer?
+    init(frames: [[[Double]]], ink: UIColor, motion: Bool) {
+        self.frames = frames; self.ink = ink; self.motion = motion
+        super.init(frame: .zero)
+        backgroundColor = .clear; isAccessibilityElement = false
+    }
+    required init?(coder: NSCoder) { return nil }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        timer?.invalidate(); timer = nil
+        if window != nil && motion {
+            timer = Timer.scheduledTimer(withTimeInterval: 0.083, repeats: true) { [weak self] _ in
+                guard let self = self else { return }
+                self.index = (self.index + 1) % 24; self.setNeedsDisplay()
+            }
+        }
+    }
+    deinit { timer?.invalidate() }
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext(), frames.indices.contains(index) else { return }
+        let scale = min(bounds.width, bounds.height) / 100
+        for item in frames[index].prefix(16) {
+            guard item.count == 6, item.allSatisfy({ $0.isFinite }),
+                  item[1...4].allSatisfy({ (0...100).contains($0) }) else { continue }
+            context.setFillColor(ink.withAlphaComponent(CGFloat(max(0,min(1,item[5])))).cgColor)
+            let bounds = CGRect(x: CGFloat(item[1])*scale, y: CGFloat(item[2])*scale,
+                                width: CGFloat(item[3])*scale, height: CGFloat(item[4])*scale)
+            if item[0] == 0 { context.fillEllipse(in: bounds) } else { context.fill(bounds) }
+        }
     }
 }

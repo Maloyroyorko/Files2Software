@@ -33,6 +33,8 @@ Use **Import configuration**, **Duplicate project** and **Delete project** as ne
 
 In **Branding**, set the accent, splash message, dark native chrome and optional PNG/JPEG icon. Choose supported options in **Native features and notifications**, including policy and account deletion URLs where appropriate. Use **Save project**.
 
+Open **Loading & farewell screen designer** to set opening, loading and farewell styles, colors, messages, social handles and optional package/version display. Select from fifteen animations and preview the Android or iOS identity; see [Screen designer](branding-screens.md).
+
 The preview is offline and illustrates the native shell. It does not render or test your website.
 
 ## 4. Verify website control

@@ -5,6 +5,7 @@ import sqlite3
 import uuid
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from desktop.core.config import ProjectConfig, validate_url
+from desktop.core.screens import ScreenDesign
 
 class MobileFeatures(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -38,6 +39,7 @@ class Branding(BaseModel):
     splash: str = Field(default="Welcome", max_length=80)
     dark: bool = False
     features: MobileFeatures = Field(default_factory=MobileFeatures)
+    screens: ScreenDesign = Field(default_factory=ScreenDesign)
 
     @field_validator("splash")
     @classmethod
